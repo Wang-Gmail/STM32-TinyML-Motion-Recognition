@@ -1,0 +1,800 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -33,6 +33,7 @@
+ #include "stdbool.h"
+ #include "myflash_store.h"
+ #include "key.h"
++#include "nanoai.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+@@ -48,7 +49,8 @@
+ // 显示模式枚举
+ typedef enum {
+   DISPLAY_MODE_ALL_CHANNELS = 0,   // 六通道显示模式
+-  DISPLAY_MODE_SINGLE_CHANNEL      // 单通道全屏显示模式
++  DISPLAY_MODE_SINGLE_CHANNEL,     // 单通道全屏显示模式
++  DISPLAY_MODE_AI_INFERENCE        // AI 推理模式
+ } DisplayMode_t;
+ 
+ /* USER CODE END PD */
+@@ -65,10 +67,11 @@
+ MPU6050_t mpu6050_data;
+ MPU6050_t mpu_data_buffer[DATA_BATCH_SIZE];  // 数据缓冲区
+ uint16_t buffer_index = 0;  // 缓冲区索引
+-char lcd_buffer[20];
++char lcd_buffer[30];
+ 
+ // 显示模式状态变量
+-DisplayMode_t current_display_mode = DISPLAY_MODE_ALL_CHANNELS;  // 默认为六通道显示模式
++DisplayMode_t current_display_mode = DISPLAY_MODE_AI_INFERENCE;  // 默认为 AI 推理模式
++DisplayMode_t wave_display_mode = DISPLAY_MODE_ALL_CHANNELS;  // 波形显示子模式（六轴/单轴）
+ 
+ /* USER CODE END PV */
+ 
+@@ -140,11 +143,24 @@
+   
+   /* 初始化Flash存储 */
+   Flash_Init();
+-  
++
+   /* 显示Flash存储状态 */
+   sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
+   LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-  
++
++  /* 初始化 NanoEdge AI */
++  if (NanoAI_Init() != 0)
++  {
++      LCD_SetTextColor(Red);
++      LCD_DisplayStringLine(Line4, (uint8_t*)"NanoAI Init Failed!");
++      // 继续运行,但不会进行推理
++  }
++  else
++  {
++      LCD_SetTextColor(Black);
++      LCD_DisplayStringLine(Line4, (uint8_t*)"NanoAI Ready");
++  }
++
+   /* 启用USART1接收中断 */
+   __HAL_UART_ENABLE_IT(&huart1, UART_IT_RXNE);
+ 
+@@ -159,94 +175,93 @@
+     /* USER CODE BEGIN 3 */
+ 
+     /* 读取MPU6050数据到缓冲区 */
+-	MPU6050_Start_DMA();
++		MPU6050_Start_DMA();
+ //    MPU6050_ReadBytes(ACCEL_XOUT_H_REG, mpu6050_data_raw, 14);
+     /* 解析MPU6050数据 */
+     MPU6050_ParseData(&mpu6050_data);
+-    
+-//							/*Nanoedge AI Studio Begin*/
+-//    /* 收集数据到缓冲区 */
+-//    mpu_data_buffer[buffer_index] = mpu6050_data;
+-//    buffer_index++;
+-//    
+-//    /* 当缓冲区满256个数据时，批量发送并换行，然后重置索引 */
+-//    if (buffer_index >= DATA_BATCH_SIZE)
+-//    {
+-//      // 批量发送收集的256个数据
+-//      for (uint16_t i = 0; i < DATA_BATCH_SIZE; i++)
+-//      {
+-//        // 发送单个数据点，使用已有的Send_MPU6050_Data函数
+-//        Send_MPU6050_Data(&mpu_data_buffer[i]);
+-//      }
+-//      // 发送额外的换行符，确保256个数据块结束后有明显分隔
+-//      HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, HAL_MAX_DELAY);
+-//      buffer_index = 0;  // 重置缓冲区索引，继续收集新数据
+-//    }
+-//							/*Nanoedge AI Studio End*/
+-    
+-	
+-
+-
+-    /* 根据显示模式选择不同的显示方式 */
+-    if(current_display_mode == DISPLAY_MODE_ALL_CHANNELS)
++
++    /* 根据显示模式处理数据 */
++    if(current_display_mode == DISPLAY_MODE_AI_INFERENCE)
+     {
+-      /* 六通道显示模式 */
+-      /* 显示加速度数据 （单位g）*/
+-      sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
+-      LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
+-
+-      sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
+-      LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
+-
+-      sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
+-      LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
+-
+-      /* 显示陀螺仪数据在对应行的后半部分 （单位°/s）*/
+-      sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
+-      LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
+-
+-      sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
+-      LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
+-
+-      sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
+-      LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
+-
+-      /* 更新六轴数据波形显示 */
+-      Wave_UpdateAll(&mpu6050_data);
++      /* AI 推理模式 */
++      uint8_t inference_done = NanoAI_AddSample(&mpu6050_data);
++
++      /* 显示当前动作类型 */
++      const char* action_name = NanoAI_GetLastClassName();
++      sprintf(lcd_buffer, "Action: %s      ", action_name);
++      LCD_DisplayStringLine(Line2, (uint8_t*)lcd_buffer);
++
++      /* 显示当前样本计数 */
++      if (inference_done) {
++          sprintf(lcd_buffer, "Samples: 0/%d  ", DATA_INPUT_USER);
++          LCD_DisplayStringLine(Line5, (uint8_t*)lcd_buffer);
++      } else {
++          uint16_t current_samples = NanoAI_GetSampleCount();
++          sprintf(lcd_buffer, "Samples: %d/%d  ", current_samples, DATA_INPUT_USER);
++          LCD_DisplayStringLine(Line5, (uint8_t*)lcd_buffer);
++      }
++
++      /* 延迟控制采样速率 */
++      HAL_Delay(20);
+     }
+     else
+     {
+-      /* 单通道全屏显示模式 */
+-      uint8_t current_channel = Wave_GetChannel();
+-
+-      /* 根据当前通道显示对应的数据 */
+-      switch(current_channel)
+-      {
+-        case WAVE_AX:
+-          sprintf(lcd_buffer, "Ax:%+01.2f g", mpu6050_data.Ax);
+-          break;
+-        case WAVE_AY:
+-          sprintf(lcd_buffer, "Ay:%+01.2f g", mpu6050_data.Ay);
+-          break;
+-        case WAVE_AZ:
+-          sprintf(lcd_buffer, "Az:%+01.2f g", mpu6050_data.Az);
+-          break;
+-        case WAVE_GX:
+-          sprintf(lcd_buffer, "Gx:%+07.2f deg/s", mpu6050_data.Gx);
+-          break;
+-        case WAVE_GY:
+-          sprintf(lcd_buffer, "Gy:%+07.2f deg/s", mpu6050_data.Gy);
+-          break;
+-        case WAVE_GZ:
+-          sprintf(lcd_buffer, "Gz:%+07.2f deg/s", mpu6050_data.Gz);
+-          break;
+-      }
+-
+-      /* 显示当前通道的数据 */
+-      LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
+-
+-      /* 更新单通道波形显示 */
+-      Wave_Update(&mpu6050_data);
++      /* 波形显示模式 */
++      if(wave_display_mode == DISPLAY_MODE_ALL_CHANNELS)
++      {
++        /* 六通道显示模式 */
++        sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
++        LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
++
++        sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
++        LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
++
++        sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
++        LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
++
++        sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
++        LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
++
++        sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
++        LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
++
++        sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
++        LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
++
++        Wave_UpdateAll(&mpu6050_data);
++      }
++      else
++      {
++        /* 单通道全屏显示模式 */
++        uint8_t current_channel = Wave_GetChannel();
++
++        switch(current_channel)
++        {
++          case WAVE_AX:
++            sprintf(lcd_buffer, "Ax:%+01.2f g", mpu6050_data.Ax);
++            break;
++          case WAVE_AY:
++            sprintf(lcd_buffer, "Ay:%+01.2f g", mpu6050_data.Ay);
++            break;
++          case WAVE_AZ:
++            sprintf(lcd_buffer, "Az:%+01.2f g", mpu6050_data.Az);
++            break;
++          case WAVE_GX:
++            sprintf(lcd_buffer, "Gx:%+07.2f deg/s", mpu6050_data.Gx);
++            break;
++          case WAVE_GY:
++            sprintf(lcd_buffer, "Gy:%+07.2f deg/s", mpu6050_data.Gy);
++            break;
++          case WAVE_GZ:
++            sprintf(lcd_buffer, "Gz:%+07.2f deg/s", mpu6050_data.Gz);
++            break;
++        }
++
++        LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
++        Wave_Update(&mpu6050_data);
++      }
++
++      HAL_Delay(100);
+     }
+ 
+     /* 按键扫描和处理 */
+@@ -288,62 +303,85 @@
+       LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+       LCD_SetTextColor(Black);
+     }
+-    else if(key == KEY_3)
+-    {  // B3按键用于切换到六通道显示模式
+-      if(current_display_mode != DISPLAY_MODE_ALL_CHANNELS)
+-      {
+-        // 切换到六通道显示模式
+-        current_display_mode = DISPLAY_MODE_ALL_CHANNELS;
+-
+-        // 清屏并重新初始化显示
++    else if(key == KEY_3_LONG)
++    {
++      // B3长按：在六轴和单轴波形模式之间切换（仅在波形显示模式下有效）
++      if(current_display_mode != DISPLAY_MODE_AI_INFERENCE)
++      {
++        if(wave_display_mode == DISPLAY_MODE_ALL_CHANNELS)
++        {
++          // 切换到单轴全屏模式
++          wave_display_mode = DISPLAY_MODE_SINGLE_CHANNEL;
++          Wave_SetChannel(WAVE_AX);
++        }
++        else
++        {
++          // 切换到六轴模式
++          wave_display_mode = DISPLAY_MODE_ALL_CHANNELS;
++          Wave_InitAll();
++        }
++
++        // 清屏并重新显示
+         LCD_Clear(White);
+         LCD_SetTextColor(Black);
+-
+-        // 显示Flash存储状态
+         sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
+         LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-
+-        // 重新初始化六通道波形
+-        Wave_InitAll();
+-      }
+-    }
+-    else if(key == KEY_4)
+-    {  // B4按键用于切换到单通道全屏循环显示模式
+-      if(current_display_mode != DISPLAY_MODE_SINGLE_CHANNEL)
+-      {
+-        // 首次按下KEY_4，切换到单通道显示模式，从AX开始
+-        current_display_mode = DISPLAY_MODE_SINGLE_CHANNEL;
+-
+-        // 设置为第一个通道（AX）
+-        Wave_SetChannel(WAVE_AX);
+-
+-        // 清屏
+-        LCD_Clear(White);
+-        LCD_SetTextColor(Black);
+-      }
+-      else
+-      {
+-        // 已在单通道模式，循环切换通道
++      }
++    }
++    else if(key == KEY_3)
++    {
++      // B3短按：在单轴全屏模式下切换显示的轴
++      if(current_display_mode != DISPLAY_MODE_AI_INFERENCE &&
++         wave_display_mode == DISPLAY_MODE_SINGLE_CHANNEL)
++      {
+         uint8_t current_channel = Wave_GetChannel();
+         current_channel++;
+ 
+-        // 循环回到AX
+         if(current_channel > WAVE_GZ)
+         {
+           current_channel = WAVE_AX;
+         }
+ 
+-        // 设置新通道
+         Wave_SetChannel(current_channel);
+-
+-        // 清屏
+         LCD_Clear(White);
+         LCD_SetTextColor(Black);
+       }
+     }
+-    
+-    /* 延迟一段时间，避免显示更新过快 */
+-    HAL_Delay(100);
++    else if(key == KEY_4)
++    {
++      // B4按键：在AI推理模式和波形显示模式之间切换
++      if(current_display_mode == DISPLAY_MODE_AI_INFERENCE)
++      {
++        // 切换到波形显示模式
++        current_display_mode = wave_display_mode;
++
++        LCD_Clear(White);
++        LCD_SetTextColor(Black);
++        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++
++        if(wave_display_mode == DISPLAY_MODE_ALL_CHANNELS)
++        {
++          Wave_InitAll();
++        }
++        else
++        {
++          Wave_Init();
++        }
++      }
++      else
++      {
++        // 切换到AI推理模式
++        current_display_mode = DISPLAY_MODE_AI_INFERENCE;
++
++        LCD_Clear(White);
++        LCD_SetTextColor(Black);
++        sprintf(lcd_buffer, "=== AI Mode ===");
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++
++        NanoAI_ResetBuffer();
++      }
++    }
+     
+ 
+ 
+--- a/Core/Src/stm32g4xx_it.c
++++ b/Core/Src/stm32g4xx_it.c
+@@ -22,6 +22,9 @@
+ #include "stm32g4xx_it.h"
+ /* Private includes ----------------------------------------------------------*/
+ /* USER CODE BEGIN Includes */
++#include <stdio.h>
++#include <string.h>
++#include "myflash_store.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+--- a/Inc/key.h
++++ b/Inc/key.h
+@@ -28,15 +28,16 @@
+ // 按键类型枚举
+ typedef enum {
+     KEY_NONE = 0,
+-    KEY_1,  // B1
+-    KEY_2,  // B2
+-    KEY_3,  // B3
+-    KEY_4   // B4
++    KEY_1,         // B1 短按
++    KEY_2,         // B2 短按
++    KEY_3,         // B3 短按
++    KEY_4,         // B4 短按
++    KEY_3_LONG     // B3 长按
+ } Key_TypeDef;
+ 
+ /* Exported functions prototypes ---------------------------------------------*/
+ /**
+-  * @brief  按键扫描函数
++  * @brief  按键扫描函数（支持长按检测）
+   * @retval Key_TypeDef 返回按下的按键类型，无按键按下时返回KEY_NONE
+   */
+ Key_TypeDef key_scan(void);
+--- /dev/null
++++ b/Inc/nanoai.h
+@@ -0,0 +1,69 @@
++#ifndef __NANOAI_H
++#define __NANOAI_H
++
++#include "main.h"
++#include "mpu6050_soft.h"
++#include "NanoEdgeAI.h"
++
++/* NanoEdge AI 配置 */
++#define NEAI_BUFFER_SIZE (AXIS_NUMBER * DATA_INPUT_USER)  // 6 * 128 = 768
++
++/* 类别名称映射 */
++extern const char *id2class[CLASS_NUMBER + 1];
++
++/* 函数声明 */
++
++/**
++ * @brief  初始化 NanoEdge AI
++ * @retval 0: 成功, 其他: 失败
++ */
++uint8_t NanoAI_Init(void);
++
++/**
++ * @brief  添加一个 MPU6050 数据样本到缓冲区
++ * @param  data: MPU6050 数据指针
++ * @retval 0: 数据已添加但未满, 1: 缓冲区已满并执行了推理
++ */
++uint8_t NanoAI_AddSample(MPU6050_t *data);
++
++/**
++ * @brief  执行分类推理
++ * @param  id_class: 输出的类别ID指针
++ * @param  probabilities: 输出的所有类别概率数组指针 (可选,传NULL则不返回)
++ * @retval 0: 成功, 其他: 失败
++ */
++uint8_t NanoAI_Classify(uint16_t *id_class, float *probabilities);
++
++/**
++ * @brief  通过串口输出分类结果
++ * @param  id_class: 类别ID
++ * @param  probabilities: 所有类别概率数组指针
++ * @retval None
++ */
++void NanoAI_PrintResult(uint16_t id_class, float *probabilities);
++
++/**
++ * @brief  获取当前缓冲区中的样本数量
++ * @retval 当前样本数量
++ */
++uint16_t NanoAI_GetSampleCount(void);
++
++/**
++ * @brief  重置数据缓冲区
++ * @retval None
++ */
++void NanoAI_ResetBuffer(void);
++
++/**
++ * @brief  获取最近一次识别的类别ID
++ * @retval 类别ID (0=unknown, 1-5=具体类别)
++ */
++uint16_t NanoAI_GetLastClassID(void);
++
++/**
++ * @brief  获取最近一次识别的类别名称
++ * @retval 类别名称字符串指针
++ */
++const char* NanoAI_GetLastClassName(void);
++
++#endif /* __NANOAI_H */
+--- a/Src/key.c
++++ b/Src/key.c
+@@ -12,13 +12,14 @@
+ #include "stm32g4xx_hal.h"
+ 
+ /* Private variables ---------------------------------------------------------*/
++#define LONG_PRESS_TIME 1000  // 长按时间阈值（ms）
+ 
+ /* Private function prototypes -----------------------------------------------*/
+ 
+ /* Exported functions --------------------------------------------------------*/
+ 
+ /**
+-  * @brief  按键扫描函数
++  * @brief  按键扫描函数（支持长按检测）
+   * @retval Key_TypeDef 返回按下的按键类型，无按键按下时返回KEY_NONE
+   */
+ Key_TypeDef key_scan(void)
+@@ -27,6 +28,8 @@
+     static bool key2_up = true;
+     static bool key3_up = true;
+     static bool key4_up = true;
++    static uint32_t key3_press_time = 0;  // KEY_3 按下时间记录
++    static bool key3_long_detected = false;  // KEY_3 长按已检测标志
+     Key_TypeDef key_press = KEY_NONE;
+     
+     // 检测B1按键
+@@ -65,7 +68,7 @@
+         key2_up = true;
+     }
+     
+-    // 检测B3按键
++    // 检测B3按键（支持长按）
+     if(B3 == KEY_DOWN)
+     {
+         if(key3_up == true)
+@@ -74,13 +77,33 @@
+             if(B3 == KEY_DOWN)
+             {
+                 key3_up = false;
+-                key_press = KEY_3;
++                key3_press_time = HAL_GetTick();  // 记录按下时间
++                key3_long_detected = false;
++            }
++        }
++        else
++        {
++            // 按键持续按下，检测是否达到长按时间
++            if(!key3_long_detected && (HAL_GetTick() - key3_press_time >= LONG_PRESS_TIME))
++            {
++                key3_long_detected = true;
++                key_press = KEY_3_LONG;  // 长按
+             }
+         }
+     }
+     else
+     {
++        // 按键释放
++        if(key3_up == false)
++        {
++            // 如果没有触发长按，则为短按
++            if(!key3_long_detected)
++            {
++                key_press = KEY_3;  // 短按
++            }
++        }
+         key3_up = true;
++        key3_long_detected = false;
+     }
+     
+     // 检测B4按键
+--- /dev/null
++++ b/Src/nanoai.c
+@@ -0,0 +1,221 @@
++#include "nanoai.h"
++#include "knowledge.h"
++#include "usart.h"
++#include <stdio.h>
++#include <string.h>
++
++/* 私有变量 */
++static float input_buffer[NEAI_BUFFER_SIZE];  // 输入数据缓冲区: 6轴 * 128样本 = 768
++static float output_buffer[CLASS_NUMBER];     // 输出概率缓冲区: 5个类别
++static uint16_t sample_count = 0;             // 当前收集的样本数量
++static uint8_t is_initialized = 0;            // 初始化标志
++static uint16_t last_class_id = 0;            // 最近一次识别的类别ID
++
++/* 类别名称映射 */
++const char *id2class[CLASS_NUMBER + 1] = {
++    "unknown",
++    "wave",     // 挥手
++    "static",   // 静止
++    "rotate",   // 旋转
++    "jump",     // 跳跃
++    "clap"      // 拍手
++};
++
++/**
++ * @brief  初始化 NanoEdge AI
++ * @retval 0: 成功, 其他: 失败
++ */
++uint8_t NanoAI_Init(void)
++{
++    enum neai_state state;
++
++    // 调用 NanoEdge AI 初始化函数,加载知识库
++    state = neai_classification_init(knowledge);
++
++    if (state == NEAI_OK) {
++        is_initialized = 1;
++        sample_count = 0;
++
++        // 通过串口输出初始化成功信息
++        char msg[100];
++        sprintf(msg, "\r\n=== NanoEdge AI Initialized ===\r\n");
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++        sprintf(msg, "Classes: %d, Samples needed: %d\r\n\r\n", CLASS_NUMBER, DATA_INPUT_USER);
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++
++        return 0;
++    } else {
++        // 初始化失败
++        char msg[100];
++        sprintf(msg, "\r\n!!! NanoEdge AI Init Failed: %d !!!\r\n\r\n", state);
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++
++        return 1;
++    }
++}
++
++/**
++ * @brief  添加一个 MPU6050 数据样本到缓冲区
++ * @param  data: MPU6050 数据指针
++ * @retval 0: 数据已添加但未满, 1: 缓冲区已满并执行了推理
++ */
++uint8_t NanoAI_AddSample(MPU6050_t *data)
++{
++    if (!is_initialized) {
++        return 0;
++    }
++
++    // 检查缓冲区是否已满
++    if (sample_count >= DATA_INPUT_USER) {
++        return 0;  // 缓冲区已满,不再添加
++    }
++
++    // 按照 NanoEdge AI 要求的格式存储数据
++    // 格式: [Ax1, Ay1, Az1, Gx1, Gy1, Gz1, Ax2, Ay2, Az2, Gx2, Gy2, Gz2, ...]
++    uint16_t base_index = sample_count * AXIS_NUMBER;
++
++    input_buffer[base_index + 0] = data->Ax;
++    input_buffer[base_index + 1] = data->Ay;
++    input_buffer[base_index + 2] = data->Az;
++    input_buffer[base_index + 3] = data->Gx;
++    input_buffer[base_index + 4] = data->Gy;
++    input_buffer[base_index + 5] = data->Gz;
++
++    sample_count++;
++
++    // 检查是否收集满128个样本
++    if (sample_count >= DATA_INPUT_USER) {
++        // 缓冲区已满,执行推理
++        uint16_t id_class = 0;
++
++        if (NanoAI_Classify(&id_class, output_buffer) == 0) {
++            // 推理成功,输出结果
++            NanoAI_PrintResult(id_class, output_buffer);
++        }
++
++        // 重置缓冲区,准备下一次推理
++        sample_count = 0;
++
++        return 1;  // 返回1表示已执行推理
++    }
++
++    return 0;  // 返回0表示数据已添加但未满
++}
++
++/**
++ * @brief  执行分类推理
++ * @param  id_class: 输出的类别ID指针
++ * @param  probabilities: 输出的所有类别概率数组指针 (可选,传NULL则不返回)
++ * @retval 0: 成功, 其他: 失败
++ */
++uint8_t NanoAI_Classify(uint16_t *id_class, float *probabilities)
++{
++    enum neai_state state;
++
++    if (!is_initialized) {
++        return 1;
++    }
++
++    // 检查是否有足够的样本
++    if (sample_count < DATA_INPUT_USER) {
++        return 2;  // 样本不足
++    }
++
++    // 调用 NanoEdge AI 分类函数
++    state = neai_classification(input_buffer, output_buffer, id_class);
++
++    if (state != NEAI_OK) {
++        // 分类失败
++        char msg[100];
++        sprintf(msg, "Classification failed: %d\r\n", state);
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++        return 3;
++    }
++
++    // 保存最近一次识别结果
++    last_class_id = *id_class;
++
++    // 如果需要返回概率
++    if (probabilities != NULL) {
++        for (uint8_t i = 0; i < CLASS_NUMBER; i++) {
++            probabilities[i] = output_buffer[i];
++        }
++    }
++
++    return 0;
++}
++
++/**
++ * @brief  通过串口输出分类结果
++ * @param  id_class: 类别ID
++ * @param  probabilities: 所有类别概率数组指针
++ * @retval None
++ */
++void NanoAI_PrintResult(uint16_t id_class, float *probabilities)
++{
++    char msg[200];
++
++    // 输出分隔线
++    sprintf(msg, "\r\n========== Classification Result ==========\r\n");
++    HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++
++    // 输出识别的类别
++    if (id_class <= CLASS_NUMBER) {
++        sprintf(msg, "Detected: %s (ID: %d)\r\n", id2class[id_class], id_class);
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++    } else {
++        sprintf(msg, "Detected: Unknown (ID: %d)\r\n", id_class);
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++    }
++
++    // 输出所有类别的概率
++    sprintf(msg, "\r\nProbabilities:\r\n");
++    HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++
++    for (uint8_t i = 1; i <= CLASS_NUMBER; i++) {
++        sprintf(msg, "  %s: %.2f%%\r\n", id2class[i], probabilities[i-1] * 100.0f);
++        HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++    }
++
++    sprintf(msg, "===========================================\r\n\r\n");
++    HAL_UART_Transmit(&huart1, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
++}
++
++/**
++ * @brief  获取当前缓冲区中的样本数量
++ * @retval 当前样本数量
++ */
++uint16_t NanoAI_GetSampleCount(void)
++{
++    return sample_count;
++}
++
++/**
++ * @brief  重置数据缓冲区
++ * @retval None
++ */
++void NanoAI_ResetBuffer(void)
++{
++    sample_count = 0;
++}
++
++/**
++ * @brief  获取最近一次识别的类别ID
++ * @retval 类别ID (0=unknown, 1-5=具体类别)
++ */
++uint16_t NanoAI_GetLastClassID(void)
++{
++    return last_class_id;
++}
++
++/**
++ * @brief  获取最近一次识别的类别名称
++ * @retval 类别名称字符串指针
++ */
++const char* NanoAI_GetLastClassName(void)
++{
++    if (last_class_id <= CLASS_NUMBER) {
++        return id2class[last_class_id];
++    }
++    return "unknown";
++}
+--- a/Src/wave.c
++++ b/Src/wave.c
+@@ -3,6 +3,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <stdio.h>
++#include <math.h>
+ 
+ // 波形参数 - 单通道全屏显示使用
+ #define WAVE_POINTS  280
+@@ -28,12 +29,12 @@
+ 
+ // 区域信息结构体
+ typedef struct {
+-    u8 x_min;
+-    u8 x_max;
++    u16 x_min;
++    u16 x_max;
+     u8 y_min;
+     u8 y_max;
+     u8 height;
+-    u8 width;
++    u16 width;
+ } WaveArea_t;
+ 
+ // 区域配置
+@@ -45,9 +46,6 @@
+     {WAVE_GY_X_MIN, WAVE_GY_X_MAX, WAVE_GY_Y_MIN, WAVE_GY_Y_MAX, WAVE_GY_HEIGHT, WAVE_GY_WIDTH}, // GY
+     {WAVE_GZ_X_MIN, WAVE_GZ_X_MAX, WAVE_GZ_Y_MIN, WAVE_GZ_Y_MAX, WAVE_GZ_HEIGHT, WAVE_GZ_WIDTH}  // GZ
+ };
+-
+-// 通道名称
+-static const char* channel_names[] = {"AX", "AY", "AZ", "GX", "GY", "GZ"};
+ 
+ // 画一个点
+ void LCD_DrawPoint(u8 x, u16 y, u16 color)

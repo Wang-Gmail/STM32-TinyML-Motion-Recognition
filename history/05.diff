@@ -1,0 +1,549 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -31,6 +31,8 @@
+ #include "stdio.h"
+ #include "string.h"
+ #include "stdbool.h"
++#include "flash_storage.h"
++#include "key.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+@@ -65,106 +67,7 @@
+ /* Private user code ---------------------------------------------------------*/
+ /* USER CODE BEGIN 0 */
+ 
+-/*KEY*/
+-	#define KEY_DOWN GPIO_PIN_RESET
+-	#define B1 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_0)
+-	#define B2 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_1)
+-	#define B3 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_2)
+-	#define B4 HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0)
+-	
+-	// 按键类型枚举
+-	typedef enum {
+-		KEY_NONE = 0,
+-		KEY_1,  // B1
+-		KEY_2,  // B2
+-		KEY_3,  // B3
+-		KEY_4   // B4
+-	} Key_TypeDef;
+-	
+-	// 按键扫描函数，返回按下的按键
+-	Key_TypeDef key_scan(void)
+-	{
+-		static bool key1_up = true;
+-		static bool key2_up = true;
+-		static bool key3_up = true;
+-		static bool key4_up = true;
+-		Key_TypeDef key_press = KEY_NONE;
+-		
+-		// 检测B1按键（用于存储数据）
+-		if(B1 == KEY_DOWN)
+-		{
+-			if(key1_up == true)
+-			{
+-				HAL_Delay(10);  // 消抖
+-				if(B1 == KEY_DOWN)
+-				{
+-					key1_up = false;
+-					key_press = KEY_1;
+-				}
+-			}
+-		}
+-		else
+-		{
+-			key1_up = true;
+-		}
+-		
+-		// 检测B2按键
+-		if(B2 == KEY_DOWN)
+-		{
+-			if(key2_up == true)
+-			{
+-				HAL_Delay(10);  // 消抖
+-				if(B2 == KEY_DOWN)
+-				{
+-					key2_up = false;
+-					key_press = KEY_2;
+-				}
+-			}
+-		}
+-		else
+-		{
+-			key2_up = true;
+-		}
+-		
+-		// 检测B3按键
+-		if(B3 == KEY_DOWN)
+-		{
+-			if(key3_up == true)
+-			{
+-				HAL_Delay(10);  // 消抖
+-				if(B3 == KEY_DOWN)
+-				{
+-					key3_up = false;
+-					key_press = KEY_3;
+-				}
+-			}
+-		}
+-		else
+-		{
+-			key3_up = true;
+-		}
+-		
+-		// 检测B4按键
+-		if(B4 == KEY_DOWN)
+-		{
+-			if(key4_up == true)
+-			{
+-				HAL_Delay(10);  // 消抖
+-				if(B4 == KEY_DOWN)
+-				{
+-					key4_up = false;
+-					key_press = KEY_4;
+-				}
+-			}
+-		}
+-		else
+-		{
+-			key4_up = true;
+-		}
+-		
+-		return key_press;
+-	}
+-	
++
+ 
+ /* USER CODE END 0 */
+ 
+@@ -205,7 +108,7 @@
+   LCD_Init();
+   LCD_Clear(White);
+   LCD_SetTextColor(Black);
+-  LCD_DisplayStringLine(Line0, (uint8_t*)"MPU6050 Data Display");
++//  LCD_DisplayStringLine(Line0, (uint8_t*)"MPU6050 Data Display");
+ 
+   /* 初始化MPU6050 */
+   if (MPU6050_Init_Soft() != 0)
+@@ -217,8 +120,13 @@
+ 
+   /* 初始化波形显示 */
+   Wave_InitAll();
+-
+-
++  
++  /* 初始化Flash存储 */
++  Flash_Init();
++  
++  /* 显示Flash存储状态 */
++  sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
++  LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+ 
+   /* USER CODE END 2 */
+ 
+@@ -261,11 +169,51 @@
+     /* 更新六轴数据波形显示 */
+     Wave_UpdateAll(&mpu6050_data);
+ 	
++    /* 按键扫描和处理 */
++    Key_TypeDef key = key_scan();
++    if(key == KEY_1)
++    {  // B1按键用于存储数据
++      // 存储当前MPU6050数据到Flash
++      uint8_t result = Flash_SaveData(&mpu6050_data);
++      
++      // 显示存储结果
++      if(result == 0)
++      {  // 存储成功
++        LCD_SetTextColor(Black);
++        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++        LCD_SetTextColor(Black);
++      }
++      else
++      {  // 存储失败
++        LCD_SetTextColor(Red);
++        sprintf(lcd_buffer, "Save Error: %d", result);
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++        LCD_SetTextColor(Black);
++      }
++    }
++    else if(key == KEY_2)
++    {  // B2按键用于清除所有Flash数据
++      // 清除所有Flash数据
++      Flash_EraseAll();
++      
++      // 显示清除结果
++      LCD_SetTextColor(Red);
++      sprintf(lcd_buffer, "Flash Clear");
++      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++      
++      // 更新显示Flash存储计数
++      LCD_SetTextColor(Black);
++      sprintf(lcd_buffer, "Flash Count: %lu ", Flash_GetCount());
++      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++      LCD_SetTextColor(Black);
++    }
++    
+     /* 延迟一段时间，避免显示更新过快 */
+     HAL_Delay(100);
+-	
+-	
+-	
++    
++    
++
+ 
+   }
+   /* USER CODE END 3 */
+--- /dev/null
++++ b/Inc/flash_storage.h
+@@ -0,0 +1,32 @@
++#ifndef __FLASH_STORAGE_H
++#define __FLASH_STORAGE_H
++
++#include "main.h"
++#include "mpu6050_soft.h"
++
++// Flash 存储配置
++#define FLASH_STORAGE_START_ADDR  0x0801F800  // 最后一页起始地址
++#define FLASH_STORAGE_END_ADDR    0x0801FFFF  // 最后一页结束地址
++#define FLASH_DATA_SIZE           32          // 每条数据 32 字节
++#define FLASH_MAX_COUNT           64          // 最多存 64 条
++
++// 数据结构（32字节）
++typedef struct {
++    float Ax;
++    float Ay;
++    float Az;
++    float Gx;
++    float Gy;
++    float Gz;
++    uint32_t id;
++    uint32_t checksum;
++} FlashData_t;
++
++void Flash_Init(void);
++uint8_t Flash_SaveData(MPU6050_t *mpu_data);
++uint32_t Flash_GetCount(void);
++uint8_t Flash_ReadData(uint32_t index, FlashData_t *data);
++void Flash_EraseAll(void);
++void Flash_PrintAll(void);
++
++#endif
+--- /dev/null
++++ b/Inc/key.h
+@@ -0,0 +1,44 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file           : key.h
++  * @brief          : 按键模块头文件
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++#ifndef KEY_H
++#define KEY_H
++
++/* Includes ------------------------------------------------------------------*/
++#include "gpio.h"
++#include "stdbool.h"
++
++/* Exported defines ----------------------------------------------------------*/
++// 按键状态定义
++#define KEY_DOWN GPIO_PIN_RESET
++
++// 按键引脚定义
++#define B1 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_0)
++#define B2 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_1)
++#define B3 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_2)
++#define B4 HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0)
++
++/* Exported typedef ----------------------------------------------------------*/
++// 按键类型枚举
++typedef enum {
++    KEY_NONE = 0,
++    KEY_1,  // B1
++    KEY_2,  // B2
++    KEY_3,  // B3
++    KEY_4   // B4
++} Key_TypeDef;
++
++/* Exported functions prototypes ---------------------------------------------*/
++/**
++  * @brief  按键扫描函数
++  * @retval Key_TypeDef 返回按下的按键类型，无按键按下时返回KEY_NONE
++  */
++Key_TypeDef key_scan(void);
++
++#endif /* KEY_H */
+--- /dev/null
++++ b/Src/flash_storage.c
+@@ -0,0 +1,157 @@
++#include "flash_storage.h"
++#include "usart.h"
++#include <stdio.h>
++#include <string.h>
++
++static uint32_t flash_count = 0;  // 当前存储数量
++
++// 初始化，统计已存储数量
++void Flash_Init(void)
++{
++    uint32_t addr;
++    uint32_t *p;
++    
++    flash_count = 0;
++    
++    for(addr = FLASH_STORAGE_START_ADDR; addr < FLASH_STORAGE_END_ADDR; addr += FLASH_DATA_SIZE)
++    {
++        p = (uint32_t*)addr;
++        // 检查是否为空（擦除后为 0xFFFFFFFF）
++        if(*p == 0xFFFFFFFF)
++        {
++            break;
++        }
++        flash_count++;
++    }
++}
++
++// 获取存储数量
++uint32_t Flash_GetCount(void)
++{
++    return flash_count;
++}
++
++// 保存一条数据
++uint8_t Flash_SaveData(MPU6050_t *mpu_data)
++{
++    FlashData_t data;
++    uint32_t addr;
++    uint64_t *src;
++    uint32_t i;
++    HAL_StatusTypeDef status;
++    
++    // 检查是否已满
++    if(flash_count >= FLASH_MAX_COUNT)
++    {
++        // 已满，先擦除
++        Flash_EraseAll();
++    }
++    
++    // 打包数据
++    data.Ax = mpu_data->Ax;
++    data.Ay = mpu_data->Ay;
++    data.Az = mpu_data->Az;
++    data.Gx = mpu_data->Gx;
++    data.Gy = mpu_data->Gy;
++    data.Gz = mpu_data->Gz;
++    data.id = flash_count + 1;
++    data.checksum = 0x12345678;  // 简单校验值
++    
++    // 计算写入地址
++    addr = FLASH_STORAGE_START_ADDR + flash_count * FLASH_DATA_SIZE;
++    
++    // 解锁 Flash
++    HAL_FLASH_Unlock();
++    
++    // 如果是第一条数据，需要先擦除
++    if(flash_count == 0)
++    {
++        FLASH_EraseInitTypeDef erase;
++        uint32_t error;
++        
++        erase.TypeErase = FLASH_TYPEERASE_PAGES;
++        erase.Banks = FLASH_BANK_1;
++        erase.Page = 63;  // 最后一页（第64页，从0开始）
++        erase.NbPages = 1;
++        
++        status = HAL_FLASHEx_Erase(&erase, &error);
++        if(status != HAL_OK)
++        {
++            HAL_FLASH_Lock();
++            return 1;  // 擦除失败
++        }
++    }
++    
++    // 写入数据（每次写 8 字节，共写 4 次）
++    src = (uint64_t*)&data;
++    for(i = 0; i < 4; i++)
++    {
++        status = HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD, addr + i * 8, src[i]);
++        if(status != HAL_OK)
++        {
++            HAL_FLASH_Lock();
++            return 2;  // 写入失败
++        }
++    }
++    
++    // 锁定 Flash
++    HAL_FLASH_Lock();
++    
++    flash_count++;
++    return 0;  // 成功
++}
++
++// 读取一条数据
++uint8_t Flash_ReadData(uint32_t index, FlashData_t *data)
++{
++    uint32_t addr;
++    
++    if(index >= flash_count)
++    {
++        return 1;  // 索引超出范围
++    }
++    
++    addr = FLASH_STORAGE_START_ADDR + index * FLASH_DATA_SIZE;
++    memcpy(data, (void*)addr, sizeof(FlashData_t));
++    
++    return 0;
++}
++
++// 擦除所有数据
++void Flash_EraseAll(void)
++{
++    FLASH_EraseInitTypeDef erase;
++    uint32_t error;
++    
++    HAL_FLASH_Unlock();
++    
++    erase.TypeErase = FLASH_TYPEERASE_PAGES;
++    erase.Banks = FLASH_BANK_1;
++    erase.Page = 63;
++    erase.NbPages = 1;
++    
++    HAL_FLASHEx_Erase(&erase, &error);
++    
++    HAL_FLASH_Lock();
++    
++    flash_count = 0;
++}
++
++// 串口打印所有数据
++void Flash_PrintAll(void)
++{
++    FlashData_t data;
++    uint32_t i;
++    char buf[100];
++    
++    sprintf(buf, "Total: %lu records\r\n", flash_count);
++    HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
++    
++    for(i = 0; i < flash_count; i++)
++    {
++        Flash_ReadData(i, &data);
++        sprintf(buf, "[%lu] AX:%.2f AY:%.2f AZ:%.2f GX:%.1f GY:%.1f GZ:%.1f\r\n",
++                data.id, data.Ax, data.Ay, data.Az, data.Gx, data.Gy, data.Gz);
++        HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
++    }
++}
+--- /dev/null
++++ b/Src/key.c
+@@ -0,0 +1,105 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file           : key.c
++  * @brief          : 按键模块实现文件
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Includes ------------------------------------------------------------------*/
++#include "key.h"
++#include "stm32g4xx_hal.h"
++
++/* Private variables ---------------------------------------------------------*/
++
++/* Private function prototypes -----------------------------------------------*/
++
++/* Exported functions --------------------------------------------------------*/
++
++/**
++  * @brief  按键扫描函数
++  * @retval Key_TypeDef 返回按下的按键类型，无按键按下时返回KEY_NONE
++  */
++Key_TypeDef key_scan(void)
++{
++    static bool key1_up = true;
++    static bool key2_up = true;
++    static bool key3_up = true;
++    static bool key4_up = true;
++    Key_TypeDef key_press = KEY_NONE;
++    
++    // 检测B1按键
++    if(B1 == KEY_DOWN)
++    {
++        if(key1_up == true)
++        {
++            HAL_Delay(10);  // 消抖
++            if(B1 == KEY_DOWN)
++            {
++                key1_up = false;
++                key_press = KEY_1;
++            }
++        }
++    }
++    else
++    {
++        key1_up = true;
++    }
++    
++    // 检测B2按键
++    if(B2 == KEY_DOWN)
++    {
++        if(key2_up == true)
++        {
++            HAL_Delay(10);  // 消抖
++            if(B2 == KEY_DOWN)
++            {
++                key2_up = false;
++                key_press = KEY_2;
++            }
++        }
++    }
++    else
++    {
++        key2_up = true;
++    }
++    
++    // 检测B3按键
++    if(B3 == KEY_DOWN)
++    {
++        if(key3_up == true)
++        {
++            HAL_Delay(10);  // 消抖
++            if(B3 == KEY_DOWN)
++            {
++                key3_up = false;
++                key_press = KEY_3;
++            }
++        }
++    }
++    else
++    {
++        key3_up = true;
++    }
++    
++    // 检测B4按键
++    if(B4 == KEY_DOWN)
++    {
++        if(key4_up == true)
++        {
++            HAL_Delay(10);  // 消抖
++            if(B4 == KEY_DOWN)
++            {
++                key4_up = false;
++                key_press = KEY_4;
++            }
++        }
++    }
++    else
++    {
++        key4_up = true;
++    }
++    
++    return key_press;
++}

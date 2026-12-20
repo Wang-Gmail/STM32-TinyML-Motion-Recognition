@@ -1,0 +1,438 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -26,6 +26,7 @@
+ #include "mpu6050_soft.h"
+ #include "lcd.h"
+ #include "i2c.h"
++#include "wave.h"
+ #include "stdio.h"
+ /* USER CODE END Includes */
+ 
+@@ -110,6 +111,9 @@
+       while (1);
+   }
+ 
++  /* 初始化波形显示 */
++  Wave_InitAll();
++
+   /*
+ 
+   /* USER CODE END 2 */
+@@ -150,6 +154,9 @@
+     sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
+     LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
+ 
++    /* 更新六轴数据波形显示 */
++    Wave_UpdateAll(&mpu6050_data);
++    
+     /* 延迟一段时间，避免显示更新过快 */
+     HAL_Delay(100);
+ 
+--- /dev/null
++++ b/Inc/wave.h
+@@ -0,0 +1,74 @@
++#ifndef __WAVE_H
++#define __WAVE_H
++
++#include "lcd.h"
++#include "mpu6050_soft.h"
++
++// 波形显示通道
++#define WAVE_AX  0
++#define WAVE_AY  1
++#define WAVE_AZ  2
++#define WAVE_GX  3
++#define WAVE_GY  4
++#define WAVE_GZ  5
++
++// Ax区域定义 (Y:48-96, X:0-140)
++#define WAVE_AX_X_MIN  180
++#define WAVE_AX_X_MAX  320
++#define WAVE_AX_Y_MIN  48
++#define WAVE_AX_Y_MAX  96
++#define WAVE_AX_HEIGHT (WAVE_AX_Y_MAX - WAVE_AX_Y_MIN)
++#define WAVE_AX_WIDTH  (WAVE_AX_X_MAX - WAVE_AX_X_MIN)
++
++// Gx区域定义 (Y:48-96, X:145-320)
++#define WAVE_GX_X_MIN  0
++#define WAVE_GX_X_MAX  175
++#define WAVE_GX_Y_MIN  48
++#define WAVE_GX_Y_MAX  96
++#define WAVE_GX_HEIGHT (WAVE_GX_Y_MAX - WAVE_GX_Y_MIN)
++#define WAVE_GX_WIDTH  (WAVE_GX_X_MAX - WAVE_GX_X_MIN)
++
++// Ay区域定义 (Y:120-168, X:0-140)
++#define WAVE_AY_X_MIN  180
++#define WAVE_AY_X_MAX  320
++#define WAVE_AY_Y_MIN  120
++#define WAVE_AY_Y_MAX  168
++#define WAVE_AY_HEIGHT (WAVE_AY_Y_MAX - WAVE_AY_Y_MIN)
++#define WAVE_AY_WIDTH  (WAVE_AY_X_MAX - WAVE_AY_X_MIN)
++
++// Gy区域定义 (Y:120-168, X:145-320)
++#define WAVE_GY_X_MIN  0
++#define WAVE_GY_X_MAX  175
++#define WAVE_GY_Y_MIN  120
++#define WAVE_GY_Y_MAX  168
++#define WAVE_GY_HEIGHT (WAVE_GY_Y_MAX - WAVE_GY_Y_MIN)
++#define WAVE_GY_WIDTH  (WAVE_GY_X_MAX - WAVE_GY_X_MIN)
++
++// Az区域定义 (Y:192-240, X:0-140)
++#define WAVE_AZ_X_MIN  180
++#define WAVE_AZ_X_MAX  320
++#define WAVE_AZ_Y_MIN  192
++#define WAVE_AZ_Y_MAX  240
++#define WAVE_AZ_HEIGHT (WAVE_AZ_Y_MAX - WAVE_AZ_Y_MIN)
++#define WAVE_AZ_WIDTH  (WAVE_AZ_X_MAX - WAVE_AZ_X_MIN)
++
++// Gz区域定义 (Y:192-240, X:145-320)
++#define WAVE_GZ_X_MIN  0
++#define WAVE_GZ_X_MAX  175
++#define WAVE_GZ_Y_MIN  192
++#define WAVE_GZ_Y_MAX  240
++#define WAVE_GZ_HEIGHT (WAVE_GZ_Y_MAX - WAVE_GZ_Y_MIN)
++#define WAVE_GZ_WIDTH  (WAVE_GZ_X_MAX - WAVE_GZ_X_MIN)
++
++// 每个区域的点数
++#define WAVE_POINTS_PER_AREA 140
++
++void Wave_Init(void);
++void Wave_Update(MPU6050_t *data);
++void Wave_SetChannel(uint8_t ch);
++uint8_t Wave_GetChannel(void);
++void Switch_Wave_Channel(void);
++void Wave_UpdateAll(MPU6050_t *data);
++void Wave_InitAll(void);
++
++#endif
+--- /dev/null
++++ b/Src/wave.c
+@@ -0,0 +1,328 @@
++#include "wave.h"
++#include "lcd.h"
++#include <string.h>
++#include <stdlib.h>
++#include <stdio.h>
++
++// 波形参数 - 保留原有参数以保持兼容性
++#define WAVE_POINTS  280
++#define WAVE_X_MIN   20
++#define WAVE_Y_MIN   100
++#define WAVE_Y_MAX   230
++#define WAVE_HEIGHT  (WAVE_Y_MAX - WAVE_Y_MIN)
++
++// 波形缓存 - 原有单通道显示用
++static float wave_buf[WAVE_POINTS];
++static u8 last_y[WAVE_POINTS];
++static uint8_t current_channel = WAVE_AX;
++static uint8_t first_draw = 1;
++
++// 六通道波形缓存
++static float wave_buf_all[6][WAVE_POINTS_PER_AREA];
++static u8 last_y_all[6][WAVE_POINTS_PER_AREA];
++static uint8_t first_draw_all[6] = {1, 1, 1, 1, 1, 1};
++
++// 区域信息结构体
++typedef struct {
++    u8 x_min;
++    u8 x_max;
++    u8 y_min;
++    u8 y_max;
++    u8 height;
++    u8 width;
++} WaveArea_t;
++
++// 区域配置
++static const WaveArea_t wave_areas[6] = {
++    {WAVE_AX_X_MIN, WAVE_AX_X_MAX, WAVE_AX_Y_MIN, WAVE_AX_Y_MAX, WAVE_AX_HEIGHT, WAVE_AX_WIDTH}, // AX
++    {WAVE_AY_X_MIN, WAVE_AY_X_MAX, WAVE_AY_Y_MIN, WAVE_AY_Y_MAX, WAVE_AY_HEIGHT, WAVE_AY_WIDTH}, // AY
++    {WAVE_AZ_X_MIN, WAVE_AZ_X_MAX, WAVE_AZ_Y_MIN, WAVE_AZ_Y_MAX, WAVE_AZ_HEIGHT, WAVE_AZ_WIDTH}, // AZ
++    {WAVE_GX_X_MIN, WAVE_GX_X_MAX, WAVE_GX_Y_MIN, WAVE_GX_Y_MAX, WAVE_GX_HEIGHT, WAVE_GX_WIDTH}, // GX
++    {WAVE_GY_X_MIN, WAVE_GY_X_MAX, WAVE_GY_Y_MIN, WAVE_GY_Y_MAX, WAVE_GY_HEIGHT, WAVE_GY_WIDTH}, // GY
++    {WAVE_GZ_X_MIN, WAVE_GZ_X_MAX, WAVE_GZ_Y_MIN, WAVE_GZ_Y_MAX, WAVE_GZ_HEIGHT, WAVE_GZ_WIDTH}  // GZ
++};
++
++// 通道名称
++static const char* channel_names[] = {"AX", "AY", "AZ", "GX", "GY", "GZ"};
++
++// 画一个点
++void LCD_DrawPoint(u8 x, u16 y, u16 color)
++{
++    LCD_SetCursor(x, y);
++    LCD_WriteRAM_Prepare();
++    LCD_WriteRAM(color);
++}
++
++// 画线（两点之间，支持任意方向）
++void LCD_DrawLine2(u8 x1, u16 y1, u8 x2, u16 y2, u16 color)
++{
++    int dx = abs((int)x2 - (int)x1);
++    int dy = abs((int)y2 - (int)y1);
++    int sx = (x1 < x2) ? 1 : -1;
++    int sy = (y1 < y2) ? 1 : -1;
++    int err = dx - dy;
++    int e2;
++    
++    while(1)
++    {
++        LCD_DrawPoint(x1, y1, color);
++        
++        if(x1 == x2 && y1 == y2) break;
++        
++        e2 = 2 * err;
++        if(e2 > -dy)
++        {
++            err -= dy;
++            x1 += sx;
++        }
++        if(e2 < dx)
++        {
++            err += dx;
++            y1 += sy;
++        }
++    }
++}
++
++// 初始化
++void Wave_Init(void)
++{
++    uint16_t i;
++    u8 mid_y = (WAVE_Y_MIN + WAVE_Y_MAX) / 2;
++    
++    for(i = 0; i < WAVE_POINTS; i++)
++    {
++        wave_buf[i] = 0;
++        last_y[i] = mid_y;
++    }
++    first_draw = 1;
++}
++
++// 初始化所有通道
++void Wave_InitAll(void)
++{
++    uint16_t i, ch;
++    
++    for(ch = 0; ch < 6; ch++)
++    {
++        u8 mid_y = (wave_areas[ch].y_min + wave_areas[ch].y_max) / 2;
++        
++        for(i = 0; i < WAVE_POINTS_PER_AREA; i++)
++        {
++            wave_buf_all[ch][i] = 0;
++            last_y_all[ch][i] = mid_y;
++        }
++        first_draw_all[ch] = 1;
++    }
++    
++//    // 显示通道名称标签
++//    u8 label_buf[20];
++//    sprintf((char*)label_buf, "Ax      Gx");
++//    LCD_DisplayStringLine(Line3, label_buf);
++//    sprintf((char*)label_buf, "Ay      Gy");
++//    LCD_DisplayStringLine(Line5, label_buf);
++//    sprintf((char*)label_buf, "Az      Gz");
++//    LCD_DisplayStringLine(Line7, label_buf);
++}
++
++// 设置通道
++void Wave_SetChannel(uint8_t ch)
++{
++    if(ch <= WAVE_GZ)
++    {
++        current_channel = ch;
++        Wave_Init();
++    }
++}
++
++// 获取当前通道
++uint8_t Wave_GetChannel(void)
++{
++    return current_channel;
++}
++
++// 数据映射到Y坐标（屏幕X方向）- 原有函数
++static u8 DataToY(float data, float min_val, float max_val)
++{
++    if(data > max_val) data = max_val;
++    if(data < min_val) data = min_val;
++    
++    float ratio = (data - min_val) / (max_val - min_val);
++    u8 y = WAVE_Y_MAX - (u8)(ratio * WAVE_HEIGHT);
++    
++    return y;
++}
++
++// 数据映射到指定区域的Y坐标
++static u8 DataToYArea(float data, float min_val, float max_val, const WaveArea_t *area)
++{
++    if(data > max_val) data = max_val;
++    if(data < min_val) data = min_val;
++    
++    float ratio = (data - min_val) / (max_val - min_val);
++    u8 y = area->y_max - (u8)(ratio * area->height);
++    
++    return y;
++}
++
++// 更新波形 - 原有单通道显示函数
++void Wave_Update(MPU6050_t *data)
++{
++    uint16_t i;
++    float new_data;
++    float min_val, max_val;
++    u8 line_str[20];
++    u8 new_y[WAVE_POINTS];
++    
++    // 根据通道选择数据和范围
++    switch(current_channel)
++    {
++        case WAVE_AX:
++            new_data = data->Ax;
++            min_val = -8.0; max_val = 8.0;
++            break;
++        case WAVE_AY:
++            new_data = data->Ay;
++            min_val = -8.0; max_val = 8.0;
++            break;
++        case WAVE_AZ:
++            new_data = data->Az;
++            min_val = -8.0; max_val = 8.0;
++            break;
++        case WAVE_GX:
++            new_data = data->Gx;
++            min_val = -1000.0; max_val = 1000.0;
++            break;
++        case WAVE_GY:
++            new_data = data->Gy;
++            min_val = -1000.0; max_val = 1000.0;
++            break;
++        case WAVE_GZ:
++            new_data = data->Gz;
++            min_val = -1000.0; max_val = 1000.0;
++            break;
++        default:
++            return;
++    }
++    
++    // 数组左移，新数据放末尾
++    for(i = 0; i < WAVE_POINTS - 1; i++)
++    {
++        wave_buf[i] = wave_buf[i + 1];
++    }
++    wave_buf[WAVE_POINTS - 1] = new_data;
++    
++    // 计算新的Y坐标
++    for(i = 0; i < WAVE_POINTS; i++)
++    {
++        new_y[i] = DataToY(wave_buf[i], min_val, max_val);
++    }
++    
++    // 擦除旧线，画新线
++    for(i = 0; i < WAVE_POINTS - 1; i++)
++    {
++        u16 x1 = WAVE_X_MIN + i;
++        u16 x2 = WAVE_X_MIN + i + 1;
++        
++        // 擦除旧线段（白色）
++        if(!first_draw)
++        {
++            LCD_DrawLine2(last_y[i], x1, last_y[i + 1], x2, White);
++        }
++        
++        // 画新线段（黑色）
++        LCD_DrawLine2(new_y[i], x1, new_y[i + 1], x2, Black);
++    }
++    
++    // 保存当前Y坐标
++    for(i = 0; i < WAVE_POINTS; i++)
++    {
++        last_y[i] = new_y[i];
++    }
++    
++    first_draw = 0;
++    
++    // 显示通道名称
++    static uint8_t name_cnt = 0;
++    if(++name_cnt >= 5)
++    {
++        name_cnt = 0;
++        sprintf((char*)line_str, "Wave:%s ", channel_names[current_channel]);
++        LCD_DisplayStringLine(Line4, line_str);
++    }
++}
++
++// 更新所有通道波形
++void Wave_UpdateAll(MPU6050_t *data)
++{
++    uint16_t i, ch;
++    float new_data[6];
++    float min_val[6], max_val[6];
++    u8 new_y[6][WAVE_POINTS_PER_AREA];
++    
++    // 设置六个通道的数据和范围
++    new_data[WAVE_AX] = data->Ax;
++    new_data[WAVE_AY] = data->Ay;
++    new_data[WAVE_AZ] = data->Az;
++    new_data[WAVE_GX] = data->Gx;
++    new_data[WAVE_GY] = data->Gy;
++    new_data[WAVE_GZ] = data->Gz;
++    
++    // 加速度计范围
++    min_val[WAVE_AX] = min_val[WAVE_AY] = min_val[WAVE_AZ] = -8.0;
++    max_val[WAVE_AX] = max_val[WAVE_AY] = max_val[WAVE_AZ] = 8.0;
++    
++    // 陀螺仪范围
++    min_val[WAVE_GX] = min_val[WAVE_GY] = min_val[WAVE_GZ] = -1000.0;
++    max_val[WAVE_GX] = max_val[WAVE_GY] = max_val[WAVE_GZ] = 1000.0;
++    
++    // 对每个通道进行处理
++    for(ch = 0; ch < 6; ch++)
++    {
++        // 数组左移，新数据放末尾
++        for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
++        {
++            wave_buf_all[ch][i] = wave_buf_all[ch][i + 1];
++        }
++        wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] = new_data[ch];
++        
++        // 计算新的Y坐标
++        for(i = 0; i < WAVE_POINTS_PER_AREA; i++)
++        {
++            new_y[ch][i] = DataToYArea(wave_buf_all[ch][i], min_val[ch], max_val[ch], &wave_areas[ch]);
++        }
++        
++        // 擦除旧线，画新线
++        for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
++        {
++            u16 x1 = wave_areas[ch].x_min + i;
++            u16 x2 = wave_areas[ch].x_min + i + 1;
++            
++            // 擦除旧线段（白色）
++            if(!first_draw_all[ch])
++            {
++                LCD_DrawLine2(last_y_all[ch][i], x1, last_y_all[ch][i + 1], x2, White);
++            }
++            
++            // 画新线段（黑色）
++            LCD_DrawLine2(new_y[ch][i], x1, new_y[ch][i + 1], x2, Black);
++        }
++        
++        // 保存当前Y坐标
++        for(i = 0; i < WAVE_POINTS_PER_AREA; i++)
++        {
++            last_y_all[ch][i] = new_y[ch][i];
++        }
++        
++        first_draw_all[ch] = 0;
++    }
++}
++
++// 波形切换函数
++void Switch_Wave_Channel(void)
++{
++    uint8_t ch = Wave_GetChannel();
++    ch++;
++    if(ch > WAVE_GZ) ch = WAVE_AX;
++    Wave_SetChannel(ch);
++    LCD_Clear(White);
++}

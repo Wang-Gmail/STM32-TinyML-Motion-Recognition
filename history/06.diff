@@ -1,0 +1,662 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -31,7 +31,7 @@
+ #include "stdio.h"
+ #include "string.h"
+ #include "stdbool.h"
+-#include "flash_storage.h"
++#include "myflash_store.h"
+ #include "key.h"
+ /* USER CODE END Includes */
+ 
+@@ -43,6 +43,8 @@
+ /* Private define ------------------------------------------------------------*/
+ /* USER CODE BEGIN PD */
+ 
++#define DATA_BATCH_SIZE 128  // 批量数据大小
++
+ /* USER CODE END PD */
+ 
+ /* Private macro -------------------------------------------------------------*/
+@@ -54,14 +56,20 @@
+ 
+ /* USER CODE BEGIN PV */
+ 
+-
+ MPU6050_t mpu6050_data;
++MPU6050_t mpu_data_buffer[DATA_BATCH_SIZE];  // 数据缓冲区
++uint16_t buffer_index = 0;  // 缓冲区索引
+ char lcd_buffer[20];
++
+ /* USER CODE END PV */
+ 
+ /* Private function prototypes -----------------------------------------------*/
+ void SystemClock_Config(void);
+ /* USER CODE BEGIN PFP */
++
++/* 函数原型声明 */
++void Send_MPU6050_Data(MPU6050_t *data);
++
+ /* USER CODE END PFP */
+ 
+ /* Private user code ---------------------------------------------------------*/
+@@ -127,6 +135,9 @@
+   /* 显示Flash存储状态 */
+   sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
+   LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++  
++  /* 启用USART1接收中断 */
++  __HAL_UART_ENABLE_IT(&huart1, UART_IT_RXNE);
+ 
+   /* USER CODE END 2 */
+ 
+@@ -143,75 +154,94 @@
+ //    MPU6050_ReadBytes(ACCEL_XOUT_H_REG, mpu6050_data_raw, 14);
+     /* 解析MPU6050数据 */
+     MPU6050_ParseData(&mpu6050_data);
+-
+-    /* 显示加速度数据 （单位g）*/
+-//    LCD_SetTextColor(Cyan);
+-    sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
+-    LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
+-
+-    sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
+-    LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
+-
+-    sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
+-    LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
+-
+-    /* 显示陀螺仪数据在对应行的后半部分 （单位°/s）*/
+-//    LCD_SetTextColor(Yellow);
+-    sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
+-    LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
+-
+-    sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
+-    LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
+-
+-    sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
+-    LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
+-
+-    /* 更新六轴数据波形显示 */
+-    Wave_UpdateAll(&mpu6050_data);
+-	
+-    /* 按键扫描和处理 */
+-    Key_TypeDef key = key_scan();
+-    if(key == KEY_1)
+-    {  // B1按键用于存储数据
+-      // 存储当前MPU6050数据到Flash
+-      uint8_t result = Flash_SaveData(&mpu6050_data);
+-      
+-      // 显示存储结果
+-      if(result == 0)
+-      {  // 存储成功
+-        LCD_SetTextColor(Black);
+-        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
+-        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-        LCD_SetTextColor(Black);
++    
++							/*Nanoedge AI Studio Begin*/
++    /* 收集数据到缓冲区 */
++    mpu_data_buffer[buffer_index] = mpu6050_data;
++    buffer_index++;
++    
++    /* 当缓冲区满256个数据时，批量发送并换行，然后重置索引 */
++    if (buffer_index >= DATA_BATCH_SIZE)
++    {
++      // 批量发送收集的256个数据
++      for (uint16_t i = 0; i < DATA_BATCH_SIZE; i++)
++      {
++        // 发送单个数据点，使用已有的Send_MPU6050_Data函数
++        Send_MPU6050_Data(&mpu_data_buffer[i]);
+       }
+-      else
+-      {  // 存储失败
+-        LCD_SetTextColor(Red);
+-        sprintf(lcd_buffer, "Save Error: %d", result);
+-        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-        LCD_SetTextColor(Black);
+-      }
++      // 发送额外的换行符，确保256个数据块结束后有明显分隔
++      HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, HAL_MAX_DELAY);
++      buffer_index = 0;  // 重置缓冲区索引，继续收集新数据
+     }
+-    else if(key == KEY_2)
+-    {  // B2按键用于清除所有Flash数据
+-      // 清除所有Flash数据
+-      Flash_EraseAll();
+-      
+-      // 显示清除结果
+-      LCD_SetTextColor(Red);
+-      sprintf(lcd_buffer, "Flash Clear");
+-      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-      
+-      // 更新显示Flash存储计数
+-      LCD_SetTextColor(Black);
+-      sprintf(lcd_buffer, "Flash Count: %lu ", Flash_GetCount());
+-      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-      LCD_SetTextColor(Black);
+-    }
++//					HAL_Delay(20);
++//	/*Nanoedge AI Studio End*/
+     
+-    /* 延迟一段时间，避免显示更新过快 */
+-    HAL_Delay(100);
+-    
++//	
++//    /* 显示加速度数据 （单位g）*/
++//    sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
++//    LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
++
++//    sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
++//    LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
++
++//    sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
++//    LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
++
++//    /* 显示陀螺仪数据在对应行的后半部分 （单位°/s）*/
++//    sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
++//    LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
++
++//    sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
++//    LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
++
++//    sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
++//    LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
++
++//    /* 更新六轴数据波形显示 */
++//    Wave_UpdateAll(&mpu6050_data);
++
++//    /* 按键扫描和处理 */
++//    Key_TypeDef key = key_scan();
++//    if(key == KEY_1)
++//    {  // B1按键用于存储数据
++//      // 存储当前MPU6050数据到Flash
++//      uint8_t result = Flash_SaveData(&mpu6050_data);
++//      
++//      // 显示存储结果
++//      if(result == 0)
++//      {  // 存储成功
++//        LCD_SetTextColor(Black);
++//        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
++//        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++//        LCD_SetTextColor(Black);
++//      }
++//      else
++//      {  // 存储失败
++//        LCD_SetTextColor(Red);
++//        sprintf(lcd_buffer, "Save Error: %d", result);
++//        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++//        LCD_SetTextColor(Black);
++//      }
++//    }
++//    else if(key == KEY_2)
++//    {  // B2按键用于清除所有Flash数据
++//      // 清除所有Flash数据
++//      Flash_EraseAll();
++//      
++//      // 显示清除结果
++//      LCD_SetTextColor(Red);
++//      sprintf(lcd_buffer, "Flash Clear");
++//      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++//      
++//      // 更新显示Flash存储计数
++//      LCD_SetTextColor(Black);
++//      sprintf(lcd_buffer, "Flash Count: %lu ", Flash_GetCount());
++//      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++//      LCD_SetTextColor(Black);
++//    }
++//    
++//    /* 延迟一段时间，避免显示更新过快 */
++//    HAL_Delay(100);
+     
+ 
+ 
+@@ -266,6 +296,26 @@
+ 
+ /* USER CODE BEGIN 4 */
+ 
++/**
++  * @brief  通过USART1发送MPU6050六轴数据
++  * @param  *data: MPU6050数据结构体指针
++  * @retval None
++  */
++void Send_MPU6050_Data(MPU6050_t *data)
++{
++  char tx_buffer[100];
++  
++  // 格式化六轴数据为CSV格式：Ax,Ay,Az,Gx,Gy,Gz
++  sprintf(tx_buffer, "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,", 
++          data->Ax, data->Ay, data->Az, 
++          data->Gx, data->Gy, data->Gz);
++  
++  // 通过串口1发送数据
++  HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, strlen(tx_buffer), HAL_MAX_DELAY);
++}
++
++
++
+ /* USER CODE END 4 */
+ 
+ /**
+--- a/Core/Src/stm32g4xx_it.c
++++ b/Core/Src/stm32g4xx_it.c
+@@ -222,7 +222,28 @@
+   /* USER CODE END USART1_IRQn 0 */
+   HAL_UART_IRQHandler(&huart1);
+   /* USER CODE BEGIN USART1_IRQn 1 */
+-
++  // 检查是否接收到数据
++  if(__HAL_UART_GET_FLAG(&huart1, UART_FLAG_RXNE) != RESET)
++  {
++    uint8_t received_char = (uint8_t)(huart1.Instance->RDR & 0x00FF);
++    
++    // 处理接收到的字符
++    if(received_char == 'Q' || received_char == 'q')
++    {
++      // 获取Flash中存储的数据计数
++      uint32_t count = Flash_GetCount();
++      
++      // 准备发送的字符串
++      char tx_buffer[32];
++      sprintf(tx_buffer, "Flash Count: %lu\r\n", count);
++      
++      // 发送计数信息
++      HAL_UART_Transmit(&huart1, (uint8_t*)tx_buffer, strlen(tx_buffer), HAL_MAX_DELAY);
++    }
++    
++    // 清除接收标志
++    __HAL_UART_CLEAR_FLAG(&huart1, UART_FLAG_RXNE);
++  }
+   /* USER CODE END USART1_IRQn 1 */
+ }
+ 
+--- a/Inc/flash_storage.h
++++ /dev/null
+@@ -1,32 +0,0 @@
+-#ifndef __FLASH_STORAGE_H
+-#define __FLASH_STORAGE_H
+-
+-#include "main.h"
+-#include "mpu6050_soft.h"
+-
+-// Flash 存储配置
+-#define FLASH_STORAGE_START_ADDR  0x0801F800  // 最后一页起始地址
+-#define FLASH_STORAGE_END_ADDR    0x0801FFFF  // 最后一页结束地址
+-#define FLASH_DATA_SIZE           32          // 每条数据 32 字节
+-#define FLASH_MAX_COUNT           64          // 最多存 64 条
+-
+-// 数据结构（32字节）
+-typedef struct {
+-    float Ax;
+-    float Ay;
+-    float Az;
+-    float Gx;
+-    float Gy;
+-    float Gz;
+-    uint32_t id;
+-    uint32_t checksum;
+-} FlashData_t;
+-
+-void Flash_Init(void);
+-uint8_t Flash_SaveData(MPU6050_t *mpu_data);
+-uint32_t Flash_GetCount(void);
+-uint8_t Flash_ReadData(uint32_t index, FlashData_t *data);
+-void Flash_EraseAll(void);
+-void Flash_PrintAll(void);
+-
+-#endif
+--- /dev/null
++++ b/Inc/myflash_store.h
+@@ -0,0 +1,32 @@
++#ifndef __MYFLASH_STORE_H
++#define __MYFLASH_STORE_H
++
++#include "main.h"
++#include "mpu6050_soft.h"
++
++// Flash 存储配置
++#define FLASH_STORAGE_START_ADDR  0x0801F800  // 最后一页起始地址
++#define FLASH_STORAGE_END_ADDR    0x0801FFFF  // 最后一页结束地址
++#define FLASH_DATA_SIZE           32          // 每条数据 32 字节
++#define FLASH_MAX_COUNT           64          // 最多存 64 条
++
++// 数据结构（32字节）
++typedef struct {
++    float Ax;
++    float Ay;
++    float Az;
++    float Gx;
++    float Gy;
++    float Gz;
++    uint32_t id;
++    uint32_t checksum;
++} FlashData_t;
++
++void Flash_Init(void);
++uint8_t Flash_SaveData(MPU6050_t *mpu_data);
++uint32_t Flash_GetCount(void);
++uint8_t Flash_ReadData(uint32_t index, FlashData_t *data);
++void Flash_EraseAll(void);
++void Flash_PrintAll(void);
++
++#endif
+--- a/Src/flash_storage.c
++++ /dev/null
+@@ -1,157 +0,0 @@
+-#include "flash_storage.h"
+-#include "usart.h"
+-#include <stdio.h>
+-#include <string.h>
+-
+-static uint32_t flash_count = 0;  // 当前存储数量
+-
+-// 初始化，统计已存储数量
+-void Flash_Init(void)
+-{
+-    uint32_t addr;
+-    uint32_t *p;
+-    
+-    flash_count = 0;
+-    
+-    for(addr = FLASH_STORAGE_START_ADDR; addr < FLASH_STORAGE_END_ADDR; addr += FLASH_DATA_SIZE)
+-    {
+-        p = (uint32_t*)addr;
+-        // 检查是否为空（擦除后为 0xFFFFFFFF）
+-        if(*p == 0xFFFFFFFF)
+-        {
+-            break;
+-        }
+-        flash_count++;
+-    }
+-}
+-
+-// 获取存储数量
+-uint32_t Flash_GetCount(void)
+-{
+-    return flash_count;
+-}
+-
+-// 保存一条数据
+-uint8_t Flash_SaveData(MPU6050_t *mpu_data)
+-{
+-    FlashData_t data;
+-    uint32_t addr;
+-    uint64_t *src;
+-    uint32_t i;
+-    HAL_StatusTypeDef status;
+-    
+-    // 检查是否已满
+-    if(flash_count >= FLASH_MAX_COUNT)
+-    {
+-        // 已满，先擦除
+-        Flash_EraseAll();
+-    }
+-    
+-    // 打包数据
+-    data.Ax = mpu_data->Ax;
+-    data.Ay = mpu_data->Ay;
+-    data.Az = mpu_data->Az;
+-    data.Gx = mpu_data->Gx;
+-    data.Gy = mpu_data->Gy;
+-    data.Gz = mpu_data->Gz;
+-    data.id = flash_count + 1;
+-    data.checksum = 0x12345678;  // 简单校验值
+-    
+-    // 计算写入地址
+-    addr = FLASH_STORAGE_START_ADDR + flash_count * FLASH_DATA_SIZE;
+-    
+-    // 解锁 Flash
+-    HAL_FLASH_Unlock();
+-    
+-    // 如果是第一条数据，需要先擦除
+-    if(flash_count == 0)
+-    {
+-        FLASH_EraseInitTypeDef erase;
+-        uint32_t error;
+-        
+-        erase.TypeErase = FLASH_TYPEERASE_PAGES;
+-        erase.Banks = FLASH_BANK_1;
+-        erase.Page = 63;  // 最后一页（第64页，从0开始）
+-        erase.NbPages = 1;
+-        
+-        status = HAL_FLASHEx_Erase(&erase, &error);
+-        if(status != HAL_OK)
+-        {
+-            HAL_FLASH_Lock();
+-            return 1;  // 擦除失败
+-        }
+-    }
+-    
+-    // 写入数据（每次写 8 字节，共写 4 次）
+-    src = (uint64_t*)&data;
+-    for(i = 0; i < 4; i++)
+-    {
+-        status = HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD, addr + i * 8, src[i]);
+-        if(status != HAL_OK)
+-        {
+-            HAL_FLASH_Lock();
+-            return 2;  // 写入失败
+-        }
+-    }
+-    
+-    // 锁定 Flash
+-    HAL_FLASH_Lock();
+-    
+-    flash_count++;
+-    return 0;  // 成功
+-}
+-
+-// 读取一条数据
+-uint8_t Flash_ReadData(uint32_t index, FlashData_t *data)
+-{
+-    uint32_t addr;
+-    
+-    if(index >= flash_count)
+-    {
+-        return 1;  // 索引超出范围
+-    }
+-    
+-    addr = FLASH_STORAGE_START_ADDR + index * FLASH_DATA_SIZE;
+-    memcpy(data, (void*)addr, sizeof(FlashData_t));
+-    
+-    return 0;
+-}
+-
+-// 擦除所有数据
+-void Flash_EraseAll(void)
+-{
+-    FLASH_EraseInitTypeDef erase;
+-    uint32_t error;
+-    
+-    HAL_FLASH_Unlock();
+-    
+-    erase.TypeErase = FLASH_TYPEERASE_PAGES;
+-    erase.Banks = FLASH_BANK_1;
+-    erase.Page = 63;
+-    erase.NbPages = 1;
+-    
+-    HAL_FLASHEx_Erase(&erase, &error);
+-    
+-    HAL_FLASH_Lock();
+-    
+-    flash_count = 0;
+-}
+-
+-// 串口打印所有数据
+-void Flash_PrintAll(void)
+-{
+-    FlashData_t data;
+-    uint32_t i;
+-    char buf[100];
+-    
+-    sprintf(buf, "Total: %lu records\r\n", flash_count);
+-    HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
+-    
+-    for(i = 0; i < flash_count; i++)
+-    {
+-        Flash_ReadData(i, &data);
+-        sprintf(buf, "[%lu] AX:%.2f AY:%.2f AZ:%.2f GX:%.1f GY:%.1f GZ:%.1f\r\n",
+-                data.id, data.Ax, data.Ay, data.Az, data.Gx, data.Gy, data.Gz);
+-        HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
+-    }
+-}
+--- /dev/null
++++ b/Src/myflash_store.c
+@@ -0,0 +1,157 @@
++#include "myflash_store.h"
++#include "usart.h"
++#include <stdio.h>
++#include <string.h>
++
++static uint32_t flash_count = 0;  // 当前存储数量
++
++// 初始化，统计已存储数量
++void Flash_Init(void)
++{
++    uint32_t addr;
++    uint32_t *p;
++    
++    flash_count = 0;
++    
++    for(addr = FLASH_STORAGE_START_ADDR; addr < FLASH_STORAGE_END_ADDR; addr += FLASH_DATA_SIZE)
++    {
++        p = (uint32_t*)addr;
++        // 检查是否为空（擦除后为 0xFFFFFFFF）
++        if(*p == 0xFFFFFFFF)
++        {
++            break;
++        }
++        flash_count++;
++    }
++}
++
++// 获取存储数量
++uint32_t Flash_GetCount(void)
++{
++    return flash_count;
++}
++
++// 保存一条数据
++uint8_t Flash_SaveData(MPU6050_t *mpu_data)
++{
++    FlashData_t data;
++    uint32_t addr;
++    uint64_t *src;
++    uint32_t i;
++    HAL_StatusTypeDef status;
++    
++    // 检查是否已满
++    if(flash_count >= FLASH_MAX_COUNT)
++    {
++        // 已满，先擦除
++        Flash_EraseAll();
++    }
++    
++    // 打包数据
++    data.Ax = mpu_data->Ax;
++    data.Ay = mpu_data->Ay;
++    data.Az = mpu_data->Az;
++    data.Gx = mpu_data->Gx;
++    data.Gy = mpu_data->Gy;
++    data.Gz = mpu_data->Gz;
++    data.id = flash_count + 1;
++    data.checksum = 0x12345678;  // 简单校验值
++    
++    // 计算写入地址
++    addr = FLASH_STORAGE_START_ADDR + flash_count * FLASH_DATA_SIZE;
++    
++    // 解锁 Flash
++    HAL_FLASH_Unlock();
++    
++    // 如果是第一条数据，需要先擦除
++    if(flash_count == 0)
++    {
++        FLASH_EraseInitTypeDef erase;
++        uint32_t error;
++        
++        erase.TypeErase = FLASH_TYPEERASE_PAGES;
++        erase.Banks = FLASH_BANK_1;
++        erase.Page = 63;  // 最后一页（第64页，从0开始）
++        erase.NbPages = 1;
++        
++        status = HAL_FLASHEx_Erase(&erase, &error);
++        if(status != HAL_OK)
++        {
++            HAL_FLASH_Lock();
++            return 1;  // 擦除失败
++        }
++    }
++    
++    // 写入数据（每次写 8 字节，共写 4 次）
++    src = (uint64_t*)&data;
++    for(i = 0; i < 4; i++)
++    {
++        status = HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD, addr + i * 8, src[i]);
++        if(status != HAL_OK)
++        {
++            HAL_FLASH_Lock();
++            return 2;  // 写入失败
++        }
++    }
++    
++    // 锁定 Flash
++    HAL_FLASH_Lock();
++    
++    flash_count++;
++    return 0;  // 成功
++}
++
++// 读取一条数据
++uint8_t Flash_ReadData(uint32_t index, FlashData_t *data)
++{
++    uint32_t addr;
++    
++    if(index >= flash_count)
++    {
++        return 1;  // 索引超出范围
++    }
++    
++    addr = FLASH_STORAGE_START_ADDR + index * FLASH_DATA_SIZE;
++    memcpy(data, (void*)addr, sizeof(FlashData_t));
++    
++    return 0;
++}
++
++// 擦除所有数据
++void Flash_EraseAll(void)
++{
++    FLASH_EraseInitTypeDef erase;
++    uint32_t error;
++    
++    HAL_FLASH_Unlock();
++    
++    erase.TypeErase = FLASH_TYPEERASE_PAGES;
++    erase.Banks = FLASH_BANK_1;
++    erase.Page = 63;
++    erase.NbPages = 1;
++    
++    HAL_FLASHEx_Erase(&erase, &error);
++    
++    HAL_FLASH_Lock();
++    
++    flash_count = 0;
++}
++
++// 串口打印所有数据
++void Flash_PrintAll(void)
++{
++    FlashData_t data;
++    uint32_t i;
++    char buf[100];
++    
++    sprintf(buf, "Total: %lu records\r\n", flash_count);
++    HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
++    
++    for(i = 0; i < flash_count; i++)
++    {
++        Flash_ReadData(i, &data);
++        sprintf(buf, "[%lu] AX:%.2f AY:%.2f AZ:%.2f GX:%.1f GY:%.1f GZ:%.1f\r\n",
++                data.id, data.Ax, data.Ay, data.Az, data.Gx, data.Gy, data.Gz);
++        HAL_UART_Transmit(&huart1, (uint8_t*)buf, strlen(buf), 100);
++    }
++}

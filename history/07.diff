@@ -1,0 +1,576 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -45,6 +45,12 @@
+ 
+ #define DATA_BATCH_SIZE 128  // 批量数据大小
+ 
++// 显示模式枚举
++typedef enum {
++  DISPLAY_MODE_ALL_CHANNELS = 0,   // 六通道显示模式
++  DISPLAY_MODE_SINGLE_CHANNEL      // 单通道全屏显示模式
++} DisplayMode_t;
++
+ /* USER CODE END PD */
+ 
+ /* Private macro -------------------------------------------------------------*/
+@@ -60,6 +66,9 @@
+ MPU6050_t mpu_data_buffer[DATA_BATCH_SIZE];  // 数据缓冲区
+ uint16_t buffer_index = 0;  // 缓冲区索引
+ char lcd_buffer[20];
++
++// 显示模式状态变量
++DisplayMode_t current_display_mode = DISPLAY_MODE_ALL_CHANNELS;  // 默认为六通道显示模式
+ 
+ /* USER CODE END PV */
+ 
+@@ -155,93 +164,186 @@
+     /* 解析MPU6050数据 */
+     MPU6050_ParseData(&mpu6050_data);
+     
+-							/*Nanoedge AI Studio Begin*/
+-    /* 收集数据到缓冲区 */
+-    mpu_data_buffer[buffer_index] = mpu6050_data;
+-    buffer_index++;
++//							/*Nanoedge AI Studio Begin*/
++//    /* 收集数据到缓冲区 */
++//    mpu_data_buffer[buffer_index] = mpu6050_data;
++//    buffer_index++;
++//    
++//    /* 当缓冲区满256个数据时，批量发送并换行，然后重置索引 */
++//    if (buffer_index >= DATA_BATCH_SIZE)
++//    {
++//      // 批量发送收集的256个数据
++//      for (uint16_t i = 0; i < DATA_BATCH_SIZE; i++)
++//      {
++//        // 发送单个数据点，使用已有的Send_MPU6050_Data函数
++//        Send_MPU6050_Data(&mpu_data_buffer[i]);
++//      }
++//      // 发送额外的换行符，确保256个数据块结束后有明显分隔
++//      HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, HAL_MAX_DELAY);
++//      buffer_index = 0;  // 重置缓冲区索引，继续收集新数据
++//    }
++//							/*Nanoedge AI Studio End*/
+     
+-    /* 当缓冲区满256个数据时，批量发送并换行，然后重置索引 */
+-    if (buffer_index >= DATA_BATCH_SIZE)
++	
++
++
++    /* 根据显示模式选择不同的显示方式 */
++    if(current_display_mode == DISPLAY_MODE_ALL_CHANNELS)
+     {
+-      // 批量发送收集的256个数据
+-      for (uint16_t i = 0; i < DATA_BATCH_SIZE; i++)
++      /* 六通道显示模式 */
++      /* 显示加速度数据 （单位g）*/
++      sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
++      LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
++
++      sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
++      LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
++
++      sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
++      LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
++
++      /* 显示陀螺仪数据在对应行的后半部分 （单位°/s）*/
++      sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
++      LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
++
++      sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
++      LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
++
++      sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
++      LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
++
++      /* 更新六轴数据波形显示 */
++      Wave_UpdateAll(&mpu6050_data);
++    }
++    else
++    {
++      /* 单通道全屏显示模式 */
++      uint8_t current_channel = Wave_GetChannel();
++
++      /* 根据当前通道显示对应的数据 */
++      switch(current_channel)
+       {
+-        // 发送单个数据点，使用已有的Send_MPU6050_Data函数
+-        Send_MPU6050_Data(&mpu_data_buffer[i]);
+-      }
+-      // 发送额外的换行符，确保256个数据块结束后有明显分隔
+-      HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, HAL_MAX_DELAY);
+-      buffer_index = 0;  // 重置缓冲区索引，继续收集新数据
+-    }
+-//					HAL_Delay(20);
+-//	/*Nanoedge AI Studio End*/
++        case WAVE_AX:
++          sprintf(lcd_buffer, "Ax:%+01.2f g", mpu6050_data.Ax);
++          break;
++        case WAVE_AY:
++          sprintf(lcd_buffer, "Ay:%+01.2f g", mpu6050_data.Ay);
++          break;
++        case WAVE_AZ:
++          sprintf(lcd_buffer, "Az:%+01.2f g", mpu6050_data.Az);
++          break;
++        case WAVE_GX:
++          sprintf(lcd_buffer, "Gx:%+07.2f deg/s", mpu6050_data.Gx);
++          break;
++        case WAVE_GY:
++          sprintf(lcd_buffer, "Gy:%+07.2f deg/s", mpu6050_data.Gy);
++          break;
++        case WAVE_GZ:
++          sprintf(lcd_buffer, "Gz:%+07.2f deg/s", mpu6050_data.Gz);
++          break;
++      }
++
++      /* 显示当前通道的数据 */
++      LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
++
++      /* 更新单通道波形显示 */
++      Wave_Update(&mpu6050_data);
++    }
++
++    /* 按键扫描和处理 */
++    Key_TypeDef key = key_scan();
++    if(key == KEY_1)
++    {  // B1按键用于存储数据
++      // 存储当前MPU6050数据到Flash
++      uint8_t result = Flash_SaveData(&mpu6050_data);
++      
++      // 显示存储结果
++      if(result == 0)
++      {  // 存储成功
++        LCD_SetTextColor(Black);
++        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++        LCD_SetTextColor(Black);
++      }
++      else
++      {  // 存储失败
++        LCD_SetTextColor(Red);
++        sprintf(lcd_buffer, "Save Error: %d", result);
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++        LCD_SetTextColor(Black);
++      }
++    }
++    else if(key == KEY_2)
++    {  // B2按键用于清除所有Flash数据
++      // 清除所有Flash数据
++      Flash_EraseAll();
++
++      // 显示清除结果
++      LCD_SetTextColor(Red);
++      sprintf(lcd_buffer, "Flash Clear");
++      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++
++      // 更新显示Flash存储计数
++      LCD_SetTextColor(Black);
++      sprintf(lcd_buffer, "Flash Count: %lu ", Flash_GetCount());
++      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++      LCD_SetTextColor(Black);
++    }
++    else if(key == KEY_3)
++    {  // B3按键用于切换到六通道显示模式
++      if(current_display_mode != DISPLAY_MODE_ALL_CHANNELS)
++      {
++        // 切换到六通道显示模式
++        current_display_mode = DISPLAY_MODE_ALL_CHANNELS;
++
++        // 清屏并重新初始化显示
++        LCD_Clear(White);
++        LCD_SetTextColor(Black);
++
++        // 显示Flash存储状态
++        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
++        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
++
++        // 重新初始化六通道波形
++        Wave_InitAll();
++      }
++    }
++    else if(key == KEY_4)
++    {  // B4按键用于切换到单通道全屏循环显示模式
++      if(current_display_mode != DISPLAY_MODE_SINGLE_CHANNEL)
++      {
++        // 首次按下KEY_4，切换到单通道显示模式，从AX开始
++        current_display_mode = DISPLAY_MODE_SINGLE_CHANNEL;
++
++        // 设置为第一个通道（AX）
++        Wave_SetChannel(WAVE_AX);
++
++        // 清屏
++        LCD_Clear(White);
++        LCD_SetTextColor(Black);
++      }
++      else
++      {
++        // 已在单通道模式，循环切换通道
++        uint8_t current_channel = Wave_GetChannel();
++        current_channel++;
++
++        // 循环回到AX
++        if(current_channel > WAVE_GZ)
++        {
++          current_channel = WAVE_AX;
++        }
++
++        // 设置新通道
++        Wave_SetChannel(current_channel);
++
++        // 清屏
++        LCD_Clear(White);
++        LCD_SetTextColor(Black);
++      }
++    }
+     
+-//	
+-//    /* 显示加速度数据 （单位g）*/
+-//    sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
+-//    LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
+-
+-//    sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
+-//    LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
+-
+-//    sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
+-//    LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
+-
+-//    /* 显示陀螺仪数据在对应行的后半部分 （单位°/s）*/
+-//    sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
+-//    LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
+-
+-//    sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
+-//    LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
+-
+-//    sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
+-//    LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
+-
+-//    /* 更新六轴数据波形显示 */
+-//    Wave_UpdateAll(&mpu6050_data);
+-
+-//    /* 按键扫描和处理 */
+-//    Key_TypeDef key = key_scan();
+-//    if(key == KEY_1)
+-//    {  // B1按键用于存储数据
+-//      // 存储当前MPU6050数据到Flash
+-//      uint8_t result = Flash_SaveData(&mpu6050_data);
+-//      
+-//      // 显示存储结果
+-//      if(result == 0)
+-//      {  // 存储成功
+-//        LCD_SetTextColor(Black);
+-//        sprintf(lcd_buffer, "Flash Count: %lu", Flash_GetCount());
+-//        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-//        LCD_SetTextColor(Black);
+-//      }
+-//      else
+-//      {  // 存储失败
+-//        LCD_SetTextColor(Red);
+-//        sprintf(lcd_buffer, "Save Error: %d", result);
+-//        LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-//        LCD_SetTextColor(Black);
+-//      }
+-//    }
+-//    else if(key == KEY_2)
+-//    {  // B2按键用于清除所有Flash数据
+-//      // 清除所有Flash数据
+-//      Flash_EraseAll();
+-//      
+-//      // 显示清除结果
+-//      LCD_SetTextColor(Red);
+-//      sprintf(lcd_buffer, "Flash Clear");
+-//      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-//      
+-//      // 更新显示Flash存储计数
+-//      LCD_SetTextColor(Black);
+-//      sprintf(lcd_buffer, "Flash Count: %lu ", Flash_GetCount());
+-//      LCD_DisplayStringLine(Line0, (uint8_t*)lcd_buffer);
+-//      LCD_SetTextColor(Black);
+-//    }
+-//    
+-//    /* 延迟一段时间，避免显示更新过快 */
+-//    HAL_Delay(100);
++    /* 延迟一段时间，避免显示更新过快 */
++    HAL_Delay(100);
+     
+ 
+ 
+--- a/Src/wave.c
++++ b/Src/wave.c
+@@ -4,12 +4,16 @@
+ #include <stdlib.h>
+ #include <stdio.h>
+ 
+-// 波形参数 - 保留原有参数以保持兼容性
++// 波形参数 - 单通道全屏显示使用
+ #define WAVE_POINTS  280
+ #define WAVE_X_MIN   20
+-#define WAVE_Y_MIN   100
+-#define WAVE_Y_MAX   230
++#define WAVE_Y_MIN   48     // 从Line2开始，留出Line1显示数据
++#define WAVE_Y_MAX   240    // 到屏幕底部
+ #define WAVE_HEIGHT  (WAVE_Y_MAX - WAVE_Y_MIN)
++#define WAVE_STEP    4      // 单通道模式：每次更新波形向前移动的步长（越大移动越快）
++
++// 六轴模式波形步长参数
++#define WAVE_STEP_ALL 4     // 六轴模式：每次更新波形向前移动的步长
+ 
+ // 波形缓存 - 原有单通道显示用
+ static float wave_buf[WAVE_POINTS];
+@@ -187,91 +191,134 @@
+     }
+ }
+ 
+-// 更新波形 - 原有单通道显示函数
++// 更新波形 - 单通道全屏显示函数（优化版）
+ void Wave_Update(MPU6050_t *data)
+ {
+     uint16_t i;
+     float new_data;
+     float min_val, max_val;
+-    u8 line_str[20];
++    float smoothed_data;
+     u8 new_y[WAVE_POINTS];
+-    
+-    // 根据通道选择数据和范围
++
++    // 根据通道选择数据和范围（调整范围以控制波形占比）
+     switch(current_channel)
+     {
+         case WAVE_AX:
+             new_data = data->Ax;
+-            min_val = -8.0; max_val = 8.0;
++            min_val = -4.0; max_val = 4.0;  // 波形占据约75%区域
+             break;
+         case WAVE_AY:
+             new_data = data->Ay;
+-            min_val = -8.0; max_val = 8.0;
++            min_val = -4.0; max_val = 4.0;  // 波形占据约75%区域
+             break;
+         case WAVE_AZ:
+             new_data = data->Az;
+-            min_val = -8.0; max_val = 8.0;
++            min_val = -4.0; max_val = 4.0;  // 波形占据约75%区域
+             break;
+         case WAVE_GX:
+             new_data = data->Gx;
+-            min_val = -1000.0; max_val = 1000.0;
++            min_val = -500.0; max_val = 500.0;  // 波形占据约75%区域
+             break;
+         case WAVE_GY:
+             new_data = data->Gy;
+-            min_val = -1000.0; max_val = 1000.0;
++            min_val = -500.0; max_val = 500.0;  // 波形占据约75%区域
+             break;
+         case WAVE_GZ:
+             new_data = data->Gz;
+-            min_val = -1000.0; max_val = 1000.0;
++            min_val = -500.0; max_val = 500.0;  // 波形占据约75%区域
+             break;
+         default:
+             return;
+     }
+-    
+-    // 数组左移，新数据放末尾
+-    for(i = 0; i < WAVE_POINTS - 1; i++)
+-    {
+-        wave_buf[i] = wave_buf[i + 1];
+-    }
+-    wave_buf[WAVE_POINTS - 1] = new_data;
+-    
++
++    // 应用移动平均滤波，平滑数据减少尖刺
++    // 使用当前值和最近几个历史值的加权平均
++    if(WAVE_POINTS >= 4)
++    {
++        // 加强滤波效果，使用更多历史数据
++        smoothed_data = (new_data * 4.0f +
++                        wave_buf[WAVE_POINTS - 1] * 3.0f +
++                        wave_buf[WAVE_POINTS - 2] * 2.0f +
++                        wave_buf[WAVE_POINTS - 3] * 1.0f) / 10.0f;
++    }
++    else
++    {
++        smoothed_data = new_data;
++    }
++
++    // 保存上一个数据点用于插值
++    float last_data = wave_buf[WAVE_POINTS - 1];
++
++    // 数组左移WAVE_STEP个位置，加快波形滚动速度
++    for(i = 0; i < WAVE_POINTS - WAVE_STEP; i++)
++    {
++        wave_buf[i] = wave_buf[i + WAVE_STEP];
++    }
++
++    // 使用线性插值填充末尾WAVE_STEP个位置，使波形更加光滑
++    // 在last_data和smoothed_data之间进行线性插值
++    for(i = 0; i < WAVE_STEP; i++)
++    {
++        float ratio = (float)(i + 1) / (float)(WAVE_STEP + 1);
++        wave_buf[WAVE_POINTS - WAVE_STEP + i] = last_data + (smoothed_data - last_data) * ratio;
++    }
++
+     // 计算新的Y坐标
+     for(i = 0; i < WAVE_POINTS; i++)
+     {
+         new_y[i] = DataToY(wave_buf[i], min_val, max_val);
+     }
+-    
++
++    // 对Y坐标进行平滑处理，消除锯齿效果
++    // 使用简单的3点平均平滑
++    u8 smoothed_y[WAVE_POINTS];
++    smoothed_y[0] = new_y[0];  // 第一个点保持不变
++    for(i = 1; i < WAVE_POINTS - 1; i++)
++    {
++        // 使用相邻3个点的平均值
++        smoothed_y[i] = (new_y[i-1] + new_y[i] * 2 + new_y[i+1]) / 4;
++    }
++    smoothed_y[WAVE_POINTS - 1] = new_y[WAVE_POINTS - 1];  // 最后一个点保持不变
++
++    // 使用平滑后的Y坐标
++    for(i = 0; i < WAVE_POINTS; i++)
++    {
++        new_y[i] = smoothed_y[i];
++    }
++
+     // 擦除旧线，画新线
+     for(i = 0; i < WAVE_POINTS - 1; i++)
+     {
+         u16 x1 = WAVE_X_MIN + i;
+         u16 x2 = WAVE_X_MIN + i + 1;
+-        
++
+         // 擦除旧线段（白色）
+         if(!first_draw)
+         {
+             LCD_DrawLine2(last_y[i], x1, last_y[i + 1], x2, White);
+         }
+-        
++
+         // 画新线段（黑色）
+         LCD_DrawLine2(new_y[i], x1, new_y[i + 1], x2, Black);
+     }
+-    
++
+     // 保存当前Y坐标
+     for(i = 0; i < WAVE_POINTS; i++)
+     {
+         last_y[i] = new_y[i];
+     }
+-    
++
+     first_draw = 0;
+-    
+-    // 显示通道名称
+-    static uint8_t name_cnt = 0;
+-    if(++name_cnt >= 5)
+-    {
+-        name_cnt = 0;
+-        sprintf((char*)line_str, "Wave:%s ", channel_names[current_channel]);
+-        LCD_DisplayStringLine(Line4, line_str);
+-    }
++
++    // 绘制数据=0位置的绿色参考线
++    u8 zero_y = DataToY(0.0, min_val, max_val);
++    for(i = 0; i < WAVE_POINTS - 1; i++)
++    {
++        u16 x = WAVE_X_MIN + i;
++        LCD_DrawPoint(zero_y, x, Red);
++    }
++
++    // 不再显示"Wave:Ax"，数据显示已在main.c中的Line1处理
+ }
+ 
+ // 更新所有通道波形
+@@ -292,33 +339,65 @@
+     new_data[WAVE_GZ] = data->Gz;
+     
+     // 加速度计范围
+-    min_val[WAVE_AX] = min_val[WAVE_AY] = min_val[WAVE_AZ] = -8.0;
+-    max_val[WAVE_AX] = max_val[WAVE_AY] = max_val[WAVE_AZ] = 8.0;
++    min_val[WAVE_AX] = min_val[WAVE_AY] = min_val[WAVE_AZ] = -1.0;
++    max_val[WAVE_AX] = max_val[WAVE_AY] = max_val[WAVE_AZ] = 1.0;
+     
+     // 陀螺仪范围
+-    min_val[WAVE_GX] = min_val[WAVE_GY] = min_val[WAVE_GZ] = -1000.0;
+-    max_val[WAVE_GX] = max_val[WAVE_GY] = max_val[WAVE_GZ] = 1000.0;
++    min_val[WAVE_GX] = min_val[WAVE_GY] = min_val[WAVE_GZ] = -125.0;
++    max_val[WAVE_GX] = max_val[WAVE_GY] = max_val[WAVE_GZ] = 125.0;
+     
+     // 对每个通道进行处理
+     for(ch = 0; ch < 6; ch++)
+     {
+-        // 应用简单的移动平均滤波，提高波形平滑度
+-        // 结合当前新数据和最近的历史数据
+-        smoothed_data[ch] = (new_data[ch] * 2.0 + wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] + wave_buf_all[ch][WAVE_POINTS_PER_AREA - 2]) / 4.0;
+-        
+-        // 数组左移两个位置，加快波形前进速度
+-        for(i = 0; i < WAVE_POINTS_PER_AREA - 2; i++)
+-        {
+-            wave_buf_all[ch][i] = wave_buf_all[ch][i + 2];
+-        }
+-        // 新数据填充到末尾两个位置
+-        wave_buf_all[ch][WAVE_POINTS_PER_AREA - 2] = smoothed_data[ch];
+-        wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] = smoothed_data[ch];
+-        
++        // 应用增强的移动平均滤波，使用更多历史数据平滑波形
++        if(WAVE_POINTS_PER_AREA >= 4)
++        {
++            smoothed_data[ch] = (new_data[ch] * 4.0f +
++                                wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] * 3.0f +
++                                wave_buf_all[ch][WAVE_POINTS_PER_AREA - 2] * 2.0f +
++                                wave_buf_all[ch][WAVE_POINTS_PER_AREA - 3] * 1.0f) / 10.0f;
++        }
++        else
++        {
++            smoothed_data[ch] = new_data[ch];
++        }
++
++        // 保存上一个数据点用于线性插值
++        float last_data = wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1];
++
++        // 数组左移WAVE_STEP_ALL个位置，加快波形滚动速度
++        for(i = 0; i < WAVE_POINTS_PER_AREA - WAVE_STEP_ALL; i++)
++        {
++            wave_buf_all[ch][i] = wave_buf_all[ch][i + WAVE_STEP_ALL];
++        }
++
++        // 使用线性插值填充末尾WAVE_STEP_ALL个位置，使波形光滑过渡
++        for(i = 0; i < WAVE_STEP_ALL; i++)
++        {
++            float ratio = (float)(i + 1) / (float)(WAVE_STEP_ALL + 1);
++            wave_buf_all[ch][WAVE_POINTS_PER_AREA - WAVE_STEP_ALL + i] =
++                last_data + (smoothed_data[ch] - last_data) * ratio;
++        }
++
+         // 计算新的Y坐标
+         for(i = 0; i < WAVE_POINTS_PER_AREA; i++)
+         {
+             new_y[ch][i] = DataToYArea(wave_buf_all[ch][i], min_val[ch], max_val[ch], &wave_areas[ch]);
++        }
++
++        // 对Y坐标进行平滑处理，消除锯齿效果
++        u8 smoothed_y[WAVE_POINTS_PER_AREA];
++        smoothed_y[0] = new_y[ch][0];
++        for(i = 1; i < WAVE_POINTS_PER_AREA - 1; i++)
++        {
++            smoothed_y[i] = (new_y[ch][i-1] + new_y[ch][i] * 2 + new_y[ch][i+1]) / 4;
++        }
++        smoothed_y[WAVE_POINTS_PER_AREA - 1] = new_y[ch][WAVE_POINTS_PER_AREA - 1];
++
++        // 使用平滑后的Y坐标
++        for(i = 0; i < WAVE_POINTS_PER_AREA; i++)
++        {
++            new_y[ch][i] = smoothed_y[i];
+         }
+         
+         // 对于第一次绘制，不需要擦除
+@@ -361,7 +440,7 @@
+         {
+             last_y_all[ch][i] = new_y[ch][i];
+         }
+-        
++
+         first_draw_all[ch] = 0;
+     }
+ }

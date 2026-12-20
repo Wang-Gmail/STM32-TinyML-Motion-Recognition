@@ -1,0 +1,750 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -20,9 +20,13 @@
+ #include "main.h"
+ #include "gpio.h"
+ 
++
+ /* Private includes ----------------------------------------------------------*/
+ /* USER CODE BEGIN Includes */
+-
++#include "mpu6050_soft.h"
++#include "lcd.h"
++#include "i2c.h"
++#include "stdio.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+@@ -44,16 +48,20 @@
+ 
+ /* USER CODE BEGIN PV */
+ 
++
++MPU6050_t mpu6050_data;
++char lcd_buffer[20];
+ /* USER CODE END PV */
+ 
+ /* Private function prototypes -----------------------------------------------*/
+ void SystemClock_Config(void);
+ /* USER CODE BEGIN PFP */
+-
+ /* USER CODE END PFP */
+ 
+ /* Private user code ---------------------------------------------------------*/
+ /* USER CODE BEGIN 0 */
++
++
+ 
+ /* USER CODE END 0 */
+ 
+@@ -88,6 +96,22 @@
+   MX_GPIO_Init();
+   /* USER CODE BEGIN 2 */
+ 
++  /* 初始化LCD */
++  LCD_Init();
++  LCD_Clear(White);
++  LCD_SetTextColor(Black);
++  LCD_DisplayStringLine(Line0, (uint8_t*)"MPU6050 Data Display");
++
++  /* 初始化MPU6050 */
++  if (MPU6050_Init_Soft() != 0)
++  {
++      LCD_SetTextColor(Red);
++      LCD_DisplayStringLine(Line2, (uint8_t*)"MPU6050 Init Failed!");
++      while (1);
++  }
++
++  /*
++
+   /* USER CODE END 2 */
+ 
+   /* Infinite loop */
+@@ -97,6 +121,38 @@
+     /* USER CODE END WHILE */
+ 
+     /* USER CODE BEGIN 3 */
++
++    /* 读取MPU6050数据到缓冲区 */
++	MPU6050_Start_DMA();
++//    MPU6050_ReadBytes(ACCEL_XOUT_H_REG, mpu6050_data_raw, 14);
++    /* 解析MPU6050数据 */
++    MPU6050_ParseData(&mpu6050_data);
++
++    /* 显示加速度数据 （单位g）*/
++//    LCD_SetTextColor(Cyan);
++    sprintf(lcd_buffer, "Ax:%+01.2f", mpu6050_data.Ax);
++    LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
++
++    sprintf(lcd_buffer, "Ay:%+01.2f", mpu6050_data.Ay);
++    LCD_DisplayStringLine(Line4, (uint8_t*)lcd_buffer);
++
++    sprintf(lcd_buffer, "Az:%+01.2f", mpu6050_data.Az);
++    LCD_DisplayStringLine(Line7, (uint8_t*)lcd_buffer);
++
++    /* 显示陀螺仪数据在对应行的后半部分 （单位°/s）*/
++//    LCD_SetTextColor(Yellow);
++    sprintf(lcd_buffer, "Gx:%+07.2f", mpu6050_data.Gx);
++    LCD_DisplayStringAt(Line1, 175, (uint8_t*)lcd_buffer);
++
++    sprintf(lcd_buffer, "Gy:%+07.2f", mpu6050_data.Gy);
++    LCD_DisplayStringAt(Line4, 175, (uint8_t*)lcd_buffer);
++
++    sprintf(lcd_buffer, "Gz:%+07.2f", mpu6050_data.Gz);
++    LCD_DisplayStringAt(Line7, 175, (uint8_t*)lcd_buffer);
++
++    /* 延迟一段时间，避免显示更新过快 */
++    HAL_Delay(100);
++
+   }
+   /* USER CODE END 3 */
+ }
+--- a/Core/Src/stm32g4xx_hal_msp.c
++++ b/Core/Src/stm32g4xx_hal_msp.c
+@@ -83,4 +83,12 @@
+ 
+ /* USER CODE BEGIN 1 */
+ 
++/**
++  * @brief TIM MSP Initialization
++  * This function configures the hardware resources used in this example
++  * @param htim: TIM handle pointer
++  * @retval None
++  */
++
++
+ /* USER CODE END 1 */
+--- a/Core/Src/stm32g4xx_it.c
++++ b/Core/Src/stm32g4xx_it.c
+@@ -57,7 +57,6 @@
+ /* External variables --------------------------------------------------------*/
+ 
+ /* USER CODE BEGIN EV */
+-
+ /* USER CODE END EV */
+ 
+ /******************************************************************************/
+@@ -200,4 +199,6 @@
+ 
+ /* USER CODE BEGIN 1 */
+ 
++
++
+ /* USER CODE END 1 */
+--- /dev/null
++++ b/Inc/i2c.h
+@@ -0,0 +1,18 @@
++#ifndef __I2C_H
++#define __I2C_H
++
++#include "stm32g4xx_hal.h"
++
++#define SUCCESS 0
++#define ERROR   1
++
++void I2CStart(void);
++void I2CStop(void);
++unsigned char I2CWaitAck(void);
++void I2CSendAck(void);
++void I2CSendNotAck(void);
++void I2CSendByte(unsigned char cSendByte);
++unsigned char I2CReceiveByte(void);
++void I2CInit(void);
++
++#endif
+--- a/Inc/i2c_hal.h
++++ /dev/null
+@@ -1,15 +0,0 @@
+-#ifndef __I2C_HAL_H
+-#define __I2C_HAL_H
+-
+-#include "stm32g4xx_hal.h"
+-
+-void I2CStart(void);
+-void I2CStop(void);
+-unsigned char I2CWaitAck(void);
+-void I2CSendAck(void);
+-void I2CSendNotAck(void);
+-void I2CSendByte(unsigned char cSendByte);
+-unsigned char I2CReceiveByte(void);
+-void I2CInit(void);
+-
+-#endif
+--- a/Inc/lcd.h
++++ b/Inc/lcd.h
+@@ -1,8 +1,8 @@
+ /*
+-  程序说明: CT117E嵌入式竞赛板LCD驱动程序
+-  软件环境: Keil uVision 4.10
+-  硬件环境: CT117E嵌入式竞赛板
+-  日    期: 2011-8-9
++  ����˵��: CT117EǶ��ʽ������LCD��������
++  ��������: Keil uVision 4.10
++  Ӳ������: CT117EǶ��ʽ������
++  ��    ��: 2011-8-9
+ */
+ /* Define to prevent recursive inclusion -------------------------------------*/
+ #ifndef __LCD_H
+@@ -185,6 +185,7 @@
+ void LCD_DrawChar(u8 Xpos, u16 Ypos, uc16 *c);
+ void LCD_DisplayChar(u8 Line, u16 Column, u8 Ascii);
+ void LCD_DisplayStringLine(u8 Line, u8 *ptr);
++void LCD_DisplayStringAt(u8 Line, u16 Column, u8 *ptr);
+ void LCD_SetDisplayWindow(u8 Xpos, u16 Ypos, u8 Height, u16 Width);
+ void LCD_WindowModeDisable(void);
+ void LCD_DrawLine(u8 Xpos, u16 Ypos, u16 Length, u8 Direction);
+--- a/Inc/mpu6050_soft.h
++++ b/Inc/mpu6050_soft.h
+@@ -2,6 +2,10 @@
+ #define __MPU6050_SOFT_H
+ 
+ #include <stdint.h>
++#include "stm32g4xx_hal.h"
++
++/* 寄存器地址宏定义 */
++#define ACCEL_XOUT_H_REG 0x3B
+ 
+ typedef struct
+ {
+@@ -20,7 +24,16 @@
+     double Gz;
+ } MPU6050_t;
+ 
++extern uint8_t mpu6050_data_raw[14];
++
++/* 函数声明 */
++void MPU6050_WriteByte(uint8_t reg, uint8_t data);
++uint8_t MPU6050_ReadByte(uint8_t reg);
++void MPU6050_ReadBytes(uint8_t reg, uint8_t *buf, uint8_t len);
+ uint8_t MPU6050_Init_Soft(void);
+ void MPU6050_Read_All_Soft(MPU6050_t *data);
++void MPU6050_ParseData(MPU6050_t *data);
++void MPU6050_Init_DMA(void);
++void MPU6050_Start_DMA(void);
+ 
+ #endif
+--- /dev/null
++++ b/Src/i2c.c
+@@ -0,0 +1,200 @@
++#include "i2c.h"
++
++#define DELAY_TIME  50  // 增加延时
++
++// SDA 输入模式
++void SDA_Input_Mode(void)
++{
++    GPIO_InitTypeDef GPIO_InitStructure = {0};
++    GPIO_InitStructure.Pin = GPIO_PIN_7;
++    GPIO_InitStructure.Mode = GPIO_MODE_INPUT;
++    GPIO_InitStructure.Pull = GPIO_PULLUP;
++    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
++}
++
++// SDA 输出模式
++void SDA_Output_Mode(void)
++{
++    GPIO_InitTypeDef GPIO_InitStructure = {0};
++    GPIO_InitStructure.Pin = GPIO_PIN_7;
++    GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏
++    GPIO_InitStructure.Pull = GPIO_PULLUP;
++    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
++}
++
++// SDA 输出
++void SDA_Output(uint16_t val)
++{
++    if (val)
++        GPIOA->BSRR = GPIO_PIN_7;
++    else
++        GPIOA->BRR = GPIO_PIN_7;
++}
++
++// SCL 输出
++void SCL_Output(uint16_t val)
++{
++    if (val)
++        GPIOA->BSRR = GPIO_PIN_6;
++    else
++        GPIOA->BRR = GPIO_PIN_6;
++}
++
++// SDA 读取
++uint8_t SDA_Input(void)
++{
++    return (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_7) == GPIO_PIN_SET) ? 1 : 0;
++}
++
++// 延时
++static void delay1(unsigned int n)
++{
++    uint32_t i;
++    for (i = 0; i < n; ++i);
++}
++
++// 启动信号
++void I2CStart(void)
++{
++    SDA_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SDA_Output(0);      // SCL高时SDA下降 = 启动
++    delay1(DELAY_TIME);
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 停止信号
++void I2CStop(void)
++{
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output(0);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SDA_Output(1);      // SCL高时SDA上升 = 停止
++    delay1(DELAY_TIME);
++}
++
++// 等待 ACK
++unsigned char I2CWaitAck(void)
++{
++    unsigned short cErrTime = 50;  // 增加超时
++    
++    SDA_Input_Mode();
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    
++    while(SDA_Input())
++    {
++        cErrTime--;
++        delay1(DELAY_TIME);
++        if (cErrTime == 0)
++        {
++            SDA_Output_Mode();
++            I2CStop();
++            return ERROR;
++        }
++    }
++    
++    SCL_Output(0);
++    SDA_Output_Mode();
++    delay1(DELAY_TIME);
++    return SUCCESS;
++}
++
++// 发送 ACK
++void I2CSendAck(void)
++{
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output(0);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 发送 NACK
++void I2CSendNotAck(void)
++{
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 发送一个字节
++void I2CSendByte(unsigned char cSendByte)
++{
++    unsigned char i = 8;
++    
++    while (i--)
++    {
++        SCL_Output(0);
++        delay1(DELAY_TIME);
++        SDA_Output(cSendByte & 0x80);
++        delay1(DELAY_TIME);
++        cSendByte <<= 1;
++        SCL_Output(1);
++        delay1(DELAY_TIME);
++    }
++    
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 接收一个字节
++unsigned char I2CReceiveByte(void)
++{
++    unsigned char i = 8;
++    unsigned char cR_Byte = 0;
++    
++    SDA_Input_Mode();
++    delay1(DELAY_TIME);
++    
++    while (i--)
++    {
++        cR_Byte <<= 1;
++        SCL_Output(0);
++        delay1(DELAY_TIME);
++        SCL_Output(1);
++        delay1(DELAY_TIME);
++        if(SDA_Input())
++            cR_Byte |= 0x01;
++    }
++    
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output_Mode();
++    
++    return cR_Byte;
++}
++
++// 初始化
++void I2CInit(void)
++{
++    GPIO_InitTypeDef GPIO_InitStructure = {0};
++    
++    GPIO_InitStructure.Pin = GPIO_PIN_7 | GPIO_PIN_6;
++    GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏输出
++    GPIO_InitStructure.Pull = GPIO_PULLUP;
++    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
++    
++    // 初始状态：SCL和SDA都拉高
++    SCL_Output(1);
++    SDA_Output(1);
++    delay1(DELAY_TIME);
++}
+--- a/Src/i2c_hal.c
++++ /dev/null
+@@ -1,200 +0,0 @@
+-#include "i2c_hal.h"
+-
+-#define DELAY_TIME  50  // 增加延时
+-
+-// SDA 输入模式
+-void SDA_Input_Mode(void)
+-{
+-    GPIO_InitTypeDef GPIO_InitStructure = {0};
+-    GPIO_InitStructure.Pin = GPIO_PIN_1;
+-    GPIO_InitStructure.Mode = GPIO_MODE_INPUT;
+-    GPIO_InitStructure.Pull = GPIO_PULLUP;
+-    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
+-    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
+-}
+-
+-// SDA 输出模式
+-void SDA_Output_Mode(void)
+-{
+-    GPIO_InitTypeDef GPIO_InitStructure = {0};
+-    GPIO_InitStructure.Pin = GPIO_PIN_1;
+-    GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏
+-    GPIO_InitStructure.Pull = GPIO_PULLUP;
+-    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
+-    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
+-}
+-
+-// SDA 输出
+-void SDA_Output(uint16_t val)
+-{
+-    if (val)
+-        GPIOA->BSRR = GPIO_PIN_1;
+-    else
+-        GPIOA->BRR = GPIO_PIN_1;
+-}
+-
+-// SCL 输出
+-void SCL_Output(uint16_t val)
+-{
+-    if (val)
+-        GPIOA->BSRR = GPIO_PIN_0;
+-    else
+-        GPIOA->BRR = GPIO_PIN_0;
+-}
+-
+-// SDA 读取
+-uint8_t SDA_Input(void)
+-{
+-    return (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_SET) ? 1 : 0;
+-}
+-
+-// 延时
+-static void delay1(unsigned int n)
+-{
+-    uint32_t i;
+-    for (i = 0; i < n; ++i);
+-}
+-
+-// 启动信号
+-void I2CStart(void)
+-{
+-    SDA_Output(1);
+-    delay1(DELAY_TIME);
+-    SCL_Output(1);
+-    delay1(DELAY_TIME);
+-    SDA_Output(0);      // SCL高时SDA下降 = 启动
+-    delay1(DELAY_TIME);
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-}
+-
+-// 停止信号
+-void I2CStop(void)
+-{
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-    SDA_Output(0);
+-    delay1(DELAY_TIME);
+-    SCL_Output(1);
+-    delay1(DELAY_TIME);
+-    SDA_Output(1);      // SCL高时SDA上升 = 停止
+-    delay1(DELAY_TIME);
+-}
+-
+-// 等待 ACK
+-unsigned char I2CWaitAck(void)
+-{
+-    unsigned short cErrTime = 50;  // 增加超时
+-    
+-    SDA_Input_Mode();
+-    delay1(DELAY_TIME);
+-    SCL_Output(1);
+-    delay1(DELAY_TIME);
+-    
+-    while(SDA_Input())
+-    {
+-        cErrTime--;
+-        delay1(DELAY_TIME);
+-        if (cErrTime == 0)
+-        {
+-            SDA_Output_Mode();
+-            I2CStop();
+-            return ERROR;
+-        }
+-    }
+-    
+-    SCL_Output(0);
+-    SDA_Output_Mode();
+-    delay1(DELAY_TIME);
+-    return SUCCESS;
+-}
+-
+-// 发送 ACK
+-void I2CSendAck(void)
+-{
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-    SDA_Output(0);
+-    delay1(DELAY_TIME);
+-    SCL_Output(1);
+-    delay1(DELAY_TIME);
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-}
+-
+-// 发送 NACK
+-void I2CSendNotAck(void)
+-{
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-    SDA_Output(1);
+-    delay1(DELAY_TIME);
+-    SCL_Output(1);
+-    delay1(DELAY_TIME);
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-}
+-
+-// 发送一个字节
+-void I2CSendByte(unsigned char cSendByte)
+-{
+-    unsigned char i = 8;
+-    
+-    while (i--)
+-    {
+-        SCL_Output(0);
+-        delay1(DELAY_TIME);
+-        SDA_Output(cSendByte & 0x80);
+-        delay1(DELAY_TIME);
+-        cSendByte <<= 1;
+-        SCL_Output(1);
+-        delay1(DELAY_TIME);
+-    }
+-    
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-}
+-
+-// 接收一个字节
+-unsigned char I2CReceiveByte(void)
+-{
+-    unsigned char i = 8;
+-    unsigned char cR_Byte = 0;
+-    
+-    SDA_Input_Mode();
+-    delay1(DELAY_TIME);
+-    
+-    while (i--)
+-    {
+-        cR_Byte <<= 1;
+-        SCL_Output(0);
+-        delay1(DELAY_TIME);
+-        SCL_Output(1);
+-        delay1(DELAY_TIME);
+-        if(SDA_Input())
+-            cR_Byte |= 0x01;
+-    }
+-    
+-    SCL_Output(0);
+-    delay1(DELAY_TIME);
+-    SDA_Output_Mode();
+-    
+-    return cR_Byte;
+-}
+-
+-// 初始化
+-void I2CInit(void)
+-{
+-    GPIO_InitTypeDef GPIO_InitStructure = {0};
+-    
+-    GPIO_InitStructure.Pin = GPIO_PIN_1 | GPIO_PIN_0;
+-    GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏输出
+-    GPIO_InitStructure.Pull = GPIO_PULLUP;
+-    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
+-    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
+-    
+-    // 初始状态：SCL和SDA都拉高
+-    SCL_Output(1);
+-    SDA_Output(1);
+-    delay1(DELAY_TIME);
+-}
+--- a/Src/lcd.c
++++ b/Src/lcd.c
+@@ -305,6 +305,30 @@
+         i++;
+     }
+ }
++
++/*******************************************************************************
++* Function Name  : LCD_DisplayStringAt
++* Description    : Displays a string at specified position on LCD.
++* Input          : - Line: the Line where to display the character shape .
++*                    This parameter can be one of the following values:
++*                       - Linex: where x can be 0..9
++*                  - Column: start column address.
++*                  - *ptr: pointer to string to display on LCD.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DisplayStringAt(u8 Line, u16 Column, u8 *ptr)
++{
++    u32 i = 0;
++
++    while ((*ptr != 0) && (i < 20))	 //	20
++    {
++        LCD_DisplayChar(Line, Column, *ptr);
++        Column -= 16;
++        ptr++;
++        i++;
++    }
++}
+ /*******************************************************************************
+ * Function Name  : LCD_SetDisplayWindow
+ * Description    : Sets a display window
+--- a/Src/mpu6050_soft.c
++++ b/Src/mpu6050_soft.c
+@@ -1,5 +1,5 @@
+ #include "mpu6050_soft.h"
+-#include "i2c_hal.h"
++#include "i2c.h"
+ 
+ #define MPU6050_ADDR  0xD0
+ #define WHO_AM_I_REG  0x75
+@@ -8,6 +8,9 @@
+ #define ACCEL_CONFIG_REG 0x1C
+ #define GYRO_CONFIG_REG 0x1B
+ #define ACCEL_XOUT_H_REG 0x3B
++
++// 全局变量，用于存储原始数据
++uint8_t mpu6050_data_raw[14];
+ 
+ // 写一个字节
+ void MPU6050_WriteByte(uint8_t reg, uint8_t data)
+@@ -79,8 +82,8 @@
+     {
+         MPU6050_WriteByte(PWR_MGMT_1_REG, 0x00);  // 唤醒
+         MPU6050_WriteByte(SMPLRT_DIV_REG, 0x07);  // 采样率
+-        MPU6050_WriteByte(ACCEL_CONFIG_REG, 0x00); // 加速度量程 ±2g
+-        MPU6050_WriteByte(GYRO_CONFIG_REG, 0x00);  // 陀螺仪量程 ±250°/s
++        MPU6050_WriteByte(ACCEL_CONFIG_REG, 0x10); // 加速度量程 ±2g
++        MPU6050_WriteByte(GYRO_CONFIG_REG, 0x10);  // 陀螺仪量程 ±250°/s
+         return 0;  // 成功
+     }
+     return 1;  // 失败
+@@ -100,10 +103,49 @@
+     data->Gyro_Y_RAW = (int16_t)(buf[10] << 8 | buf[11]);
+     data->Gyro_Z_RAW = (int16_t)(buf[12] << 8 | buf[13]);
+     
+-    data->Ax = data->Accel_X_RAW / 16384.0;
+-    data->Ay = data->Accel_Y_RAW / 16384.0;
+-    data->Az = data->Accel_Z_RAW / 16384.0;
+-    data->Gx = data->Gyro_X_RAW / 131.0;
+-    data->Gy = data->Gyro_Y_RAW / 131.0;
+-    data->Gz = data->Gyro_Z_RAW / 131.0;
++    data->Ax = data->Accel_X_RAW / 4096.0;
++    data->Ay = data->Accel_Y_RAW / 4096.0;
++    data->Az = data->Accel_Z_RAW / 4096.0;
++    data->Gx = data->Gyro_X_RAW / 32.8;
++    data->Gy = data->Gyro_Y_RAW / 32.8;
++    data->Gz = data->Gyro_Z_RAW / 32.8;
+ }
++
++// 从原始数据中解析MPU6050数据
++void MPU6050_ParseData(MPU6050_t *data)
++{
++    data->Accel_X_RAW = (int16_t)(mpu6050_data_raw[0] << 8 | mpu6050_data_raw[1]);
++    data->Accel_Y_RAW = (int16_t)(mpu6050_data_raw[2] << 8 | mpu6050_data_raw[3]);
++    data->Accel_Z_RAW = (int16_t)(mpu6050_data_raw[4] << 8 | mpu6050_data_raw[5]);
++    data->Gyro_X_RAW = (int16_t)(mpu6050_data_raw[8] << 8 | mpu6050_data_raw[9]);
++    data->Gyro_Y_RAW = (int16_t)(mpu6050_data_raw[10] << 8 | mpu6050_data_raw[11]);
++    data->Gyro_Z_RAW = (int16_t)(mpu6050_data_raw[12] << 8 | mpu6050_data_raw[13]);
++    
++    data->Ax = data->Accel_X_RAW / 4096.0;
++    data->Ay = data->Accel_Y_RAW / 4096.0;
++    data->Az = data->Accel_Z_RAW / 4096.0;
++    data->Gx = data->Gyro_X_RAW / 32.8;
++    data->Gy = data->Gyro_Y_RAW / 32.8;
++    data->Gz = data->Gyro_Z_RAW / 32.8;
++}
++
++// 初始化DMA传输
++void MPU6050_Init_DMA(void)
++{
++    // 这里需要配置DMA通道，具体实现需要根据STM32G431的DMA控制器来编写
++    // 由于是软件I2C，实际上我们使用的是定时器触发的轮询读取
++    // 这里只需要初始化数据缓冲区
++    for(int i = 0; i < 14; i++)
++    {
++        mpu6050_data_raw[i] = 0;
++    }
++}
++
++// 启动DMA传输
++void MPU6050_Start_DMA(void)
++{
++    // 对于软件I2C，我们使用定时器定期触发数据读取
++    // 这里可以启动一个定时器中断，在中断中调用MPU6050_ReadBytes
++    // 这里为了简单，我们直接调用一次读取
++    MPU6050_ReadBytes(ACCEL_XOUT_H_REG, mpu6050_data_raw, 14);
++}

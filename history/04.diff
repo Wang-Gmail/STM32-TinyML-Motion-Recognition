@@ -1,0 +1,734 @@
+--- /dev/null
++++ b/Core/Inc/dma.h
+@@ -0,0 +1,52 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    dma.h
++  * @brief   This file contains all the function prototypes for
++  *          the dma.c file
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef __DMA_H__
++#define __DMA_H__
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++
++/* DMA memory to memory transfer handles -------------------------------------*/
++
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++/* USER CODE BEGIN Private defines */
++
++/* USER CODE END Private defines */
++
++void MX_DMA_Init(void);
++
++/* USER CODE BEGIN Prototypes */
++
++/* USER CODE END Prototypes */
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* __DMA_H__ */
++
+--- a/Core/Inc/stm32g4xx_hal_conf.h
++++ b/Core/Inc/stm32g4xx_hal_conf.h
+@@ -63,7 +63,7 @@
+ /*#define HAL_SPI_MODULE_ENABLED   */
+ /*#define HAL_SRAM_MODULE_ENABLED   */
+ /*#define HAL_TIM_MODULE_ENABLED   */
+-/*#define HAL_UART_MODULE_ENABLED   */
++#define HAL_UART_MODULE_ENABLED
+ /*#define HAL_USART_MODULE_ENABLED   */
+ /*#define HAL_WWDG_MODULE_ENABLED   */
+ #define HAL_GPIO_MODULE_ENABLED
+--- a/Core/Inc/stm32g4xx_it.h
++++ b/Core/Inc/stm32g4xx_it.h
+@@ -55,6 +55,8 @@
+ void DebugMon_Handler(void);
+ void PendSV_Handler(void);
+ void SysTick_Handler(void);
++void DMA1_Channel1_IRQHandler(void);
++void USART1_IRQHandler(void);
+ /* USER CODE BEGIN EFP */
+ 
+ /* USER CODE END EFP */
+--- /dev/null
++++ b/Core/Inc/usart.h
+@@ -0,0 +1,52 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    usart.h
++  * @brief   This file contains all the function prototypes for
++  *          the usart.c file
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef __USART_H__
++#define __USART_H__
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++extern UART_HandleTypeDef huart1;
++
++/* USER CODE BEGIN Private defines */
++
++/* USER CODE END Private defines */
++
++void MX_USART1_UART_Init(void);
++
++/* USER CODE BEGIN Prototypes */
++
++/* USER CODE END Prototypes */
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* __USART_H__ */
++
+--- /dev/null
++++ b/Core/Src/dma.c
+@@ -0,0 +1,56 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    dma.c
++  * @brief   This file provides code for the configuration
++  *          of all the requested memory to memory DMA transfers.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Includes ------------------------------------------------------------------*/
++#include "dma.h"
++
++/* USER CODE BEGIN 0 */
++
++/* USER CODE END 0 */
++
++/*----------------------------------------------------------------------------*/
++/* Configure DMA                                                              */
++/*----------------------------------------------------------------------------*/
++
++/* USER CODE BEGIN 1 */
++
++/* USER CODE END 1 */
++
++/**
++  * Enable DMA controller clock
++  */
++void MX_DMA_Init(void)
++{
++
++  /* DMA controller clock enable */
++  __HAL_RCC_DMAMUX1_CLK_ENABLE();
++  __HAL_RCC_DMA1_CLK_ENABLE();
++
++  /* DMA interrupt init */
++  /* DMA1_Channel1_IRQn interrupt configuration */
++  HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 0, 0);
++  HAL_NVIC_EnableIRQ(DMA1_Channel1_IRQn);
++
++}
++
++/* USER CODE BEGIN 2 */
++
++/* USER CODE END 2 */
++
+--- a/Core/Src/gpio.c
++++ b/Core/Src/gpio.c
+@@ -42,9 +42,24 @@
+ void MX_GPIO_Init(void)
+ {
+ 
++  GPIO_InitTypeDef GPIO_InitStruct = {0};
++
+   /* GPIO Ports Clock Enable */
+   __HAL_RCC_GPIOF_CLK_ENABLE();
+   __HAL_RCC_GPIOA_CLK_ENABLE();
++  __HAL_RCC_GPIOB_CLK_ENABLE();
++
++  /*Configure GPIO pin : PA0 */
++  GPIO_InitStruct.Pin = GPIO_PIN_0;
++  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
++  GPIO_InitStruct.Pull = GPIO_NOPULL;
++  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
++
++  /*Configure GPIO pins : PB0 PB1 PB2 */
++  GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2;
++  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
++  GPIO_InitStruct.Pull = GPIO_NOPULL;
++  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+ 
+ }
+ 
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -18,8 +18,9 @@
+ /* USER CODE END Header */
+ /* Includes ------------------------------------------------------------------*/
+ #include "main.h"
++#include "dma.h"
++#include "usart.h"
+ #include "gpio.h"
+-
+ 
+ /* Private includes ----------------------------------------------------------*/
+ /* USER CODE BEGIN Includes */
+@@ -28,6 +29,8 @@
+ #include "i2c.h"
+ #include "wave.h"
+ #include "stdio.h"
++#include "string.h"
++#include "stdbool.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+@@ -62,7 +65,106 @@
+ /* Private user code ---------------------------------------------------------*/
+ /* USER CODE BEGIN 0 */
+ 
+-
++/*KEY*/
++	#define KEY_DOWN GPIO_PIN_RESET
++	#define B1 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_0)
++	#define B2 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_1)
++	#define B3 HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_2)
++	#define B4 HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_0)
++	
++	// 按键类型枚举
++	typedef enum {
++		KEY_NONE = 0,
++		KEY_1,  // B1
++		KEY_2,  // B2
++		KEY_3,  // B3
++		KEY_4   // B4
++	} Key_TypeDef;
++	
++	// 按键扫描函数，返回按下的按键
++	Key_TypeDef key_scan(void)
++	{
++		static bool key1_up = true;
++		static bool key2_up = true;
++		static bool key3_up = true;
++		static bool key4_up = true;
++		Key_TypeDef key_press = KEY_NONE;
++		
++		// 检测B1按键（用于存储数据）
++		if(B1 == KEY_DOWN)
++		{
++			if(key1_up == true)
++			{
++				HAL_Delay(10);  // 消抖
++				if(B1 == KEY_DOWN)
++				{
++					key1_up = false;
++					key_press = KEY_1;
++				}
++			}
++		}
++		else
++		{
++			key1_up = true;
++		}
++		
++		// 检测B2按键
++		if(B2 == KEY_DOWN)
++		{
++			if(key2_up == true)
++			{
++				HAL_Delay(10);  // 消抖
++				if(B2 == KEY_DOWN)
++				{
++					key2_up = false;
++					key_press = KEY_2;
++				}
++			}
++		}
++		else
++		{
++			key2_up = true;
++		}
++		
++		// 检测B3按键
++		if(B3 == KEY_DOWN)
++		{
++			if(key3_up == true)
++			{
++				HAL_Delay(10);  // 消抖
++				if(B3 == KEY_DOWN)
++				{
++					key3_up = false;
++					key_press = KEY_3;
++				}
++			}
++		}
++		else
++		{
++			key3_up = true;
++		}
++		
++		// 检测B4按键
++		if(B4 == KEY_DOWN)
++		{
++			if(key4_up == true)
++			{
++				HAL_Delay(10);  // 消抖
++				if(B4 == KEY_DOWN)
++				{
++					key4_up = false;
++					key_press = KEY_4;
++				}
++			}
++		}
++		else
++		{
++			key4_up = true;
++		}
++		
++		return key_press;
++	}
++	
+ 
+ /* USER CODE END 0 */
+ 
+@@ -74,7 +176,7 @@
+ {
+ 
+   /* USER CODE BEGIN 1 */
+-
++	
+   /* USER CODE END 1 */
+ 
+   /* MCU Configuration--------------------------------------------------------*/
+@@ -95,6 +197,8 @@
+ 
+   /* Initialize all configured peripherals */
+   MX_GPIO_Init();
++  MX_DMA_Init();
++  MX_USART1_UART_Init();
+   /* USER CODE BEGIN 2 */
+ 
+   /* 初始化LCD */
+@@ -114,7 +218,7 @@
+   /* 初始化波形显示 */
+   Wave_InitAll();
+ 
+-  /*
++
+ 
+   /* USER CODE END 2 */
+ 
+@@ -156,9 +260,12 @@
+ 
+     /* 更新六轴数据波形显示 */
+     Wave_UpdateAll(&mpu6050_data);
+-    
++	
+     /* 延迟一段时间，避免显示更新过快 */
+     HAL_Delay(100);
++	
++	
++	
+ 
+   }
+   /* USER CODE END 3 */
+--- a/Core/Src/stm32g4xx_it.c
++++ b/Core/Src/stm32g4xx_it.c
+@@ -55,7 +55,8 @@
+ /* USER CODE END 0 */
+ 
+ /* External variables --------------------------------------------------------*/
+-
++extern DMA_HandleTypeDef hdma_usart1_tx;
++extern UART_HandleTypeDef huart1;
+ /* USER CODE BEGIN EV */
+ /* USER CODE END EV */
+ 
+@@ -197,6 +198,34 @@
+ /* please refer to the startup file (startup_stm32g4xx.s).                    */
+ /******************************************************************************/
+ 
++/**
++  * @brief This function handles DMA1 channel1 global interrupt.
++  */
++void DMA1_Channel1_IRQHandler(void)
++{
++  /* USER CODE BEGIN DMA1_Channel1_IRQn 0 */
++
++  /* USER CODE END DMA1_Channel1_IRQn 0 */
++  HAL_DMA_IRQHandler(&hdma_usart1_tx);
++  /* USER CODE BEGIN DMA1_Channel1_IRQn 1 */
++
++  /* USER CODE END DMA1_Channel1_IRQn 1 */
++}
++
++/**
++  * @brief This function handles USART1 global interrupt / USART1 wake-up interrupt through EXTI line 25.
++  */
++void USART1_IRQHandler(void)
++{
++  /* USER CODE BEGIN USART1_IRQn 0 */
++
++  /* USER CODE END USART1_IRQn 0 */
++  HAL_UART_IRQHandler(&huart1);
++  /* USER CODE BEGIN USART1_IRQn 1 */
++
++  /* USER CODE END USART1_IRQn 1 */
++}
++
+ /* USER CODE BEGIN 1 */
+ 
+ 
+--- /dev/null
++++ b/Core/Src/usart.c
+@@ -0,0 +1,167 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    usart.c
++  * @brief   This file provides code for the configuration
++  *          of the USART instances.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++/* Includes ------------------------------------------------------------------*/
++#include "usart.h"
++
++/* USER CODE BEGIN 0 */
++
++/* USER CODE END 0 */
++
++UART_HandleTypeDef huart1;
++DMA_HandleTypeDef hdma_usart1_tx;
++
++/* USART1 init function */
++
++void MX_USART1_UART_Init(void)
++{
++
++  /* USER CODE BEGIN USART1_Init 0 */
++
++  /* USER CODE END USART1_Init 0 */
++
++  /* USER CODE BEGIN USART1_Init 1 */
++
++  /* USER CODE END USART1_Init 1 */
++  huart1.Instance = USART1;
++  huart1.Init.BaudRate = 115200;
++  huart1.Init.WordLength = UART_WORDLENGTH_8B;
++  huart1.Init.StopBits = UART_STOPBITS_1;
++  huart1.Init.Parity = UART_PARITY_NONE;
++  huart1.Init.Mode = UART_MODE_TX_RX;
++  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
++  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
++  huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
++  huart1.Init.ClockPrescaler = UART_PRESCALER_DIV1;
++  huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
++  if (HAL_UART_Init(&huart1) != HAL_OK)
++  {
++    Error_Handler();
++  }
++  if (HAL_UARTEx_SetTxFifoThreshold(&huart1, UART_TXFIFO_THRESHOLD_1_8) != HAL_OK)
++  {
++    Error_Handler();
++  }
++  if (HAL_UARTEx_SetRxFifoThreshold(&huart1, UART_RXFIFO_THRESHOLD_1_8) != HAL_OK)
++  {
++    Error_Handler();
++  }
++  if (HAL_UARTEx_DisableFifoMode(&huart1) != HAL_OK)
++  {
++    Error_Handler();
++  }
++  /* USER CODE BEGIN USART1_Init 2 */
++
++  /* USER CODE END USART1_Init 2 */
++
++}
++
++void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
++{
++
++  GPIO_InitTypeDef GPIO_InitStruct = {0};
++  RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
++  if(uartHandle->Instance==USART1)
++  {
++  /* USER CODE BEGIN USART1_MspInit 0 */
++
++  /* USER CODE END USART1_MspInit 0 */
++
++  /** Initializes the peripherals clocks
++  */
++    PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_USART1;
++    PeriphClkInit.Usart1ClockSelection = RCC_USART1CLKSOURCE_PCLK2;
++    if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
++    {
++      Error_Handler();
++    }
++
++    /* USART1 clock enable */
++    __HAL_RCC_USART1_CLK_ENABLE();
++
++    __HAL_RCC_GPIOA_CLK_ENABLE();
++    /**USART1 GPIO Configuration
++    PA9     ------> USART1_TX
++    PA10     ------> USART1_RX
++    */
++    GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_10;
++    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
++    GPIO_InitStruct.Pull = GPIO_NOPULL;
++    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
++    GPIO_InitStruct.Alternate = GPIO_AF7_USART1;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
++
++    /* USART1 DMA Init */
++    /* USART1_TX Init */
++    hdma_usart1_tx.Instance = DMA1_Channel1;
++    hdma_usart1_tx.Init.Request = DMA_REQUEST_USART1_TX;
++    hdma_usart1_tx.Init.Direction = DMA_MEMORY_TO_PERIPH;
++    hdma_usart1_tx.Init.PeriphInc = DMA_PINC_DISABLE;
++    hdma_usart1_tx.Init.MemInc = DMA_MINC_ENABLE;
++    hdma_usart1_tx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
++    hdma_usart1_tx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
++    hdma_usart1_tx.Init.Mode = DMA_NORMAL;
++    hdma_usart1_tx.Init.Priority = DMA_PRIORITY_LOW;
++    if (HAL_DMA_Init(&hdma_usart1_tx) != HAL_OK)
++    {
++      Error_Handler();
++    }
++
++    __HAL_LINKDMA(uartHandle,hdmatx,hdma_usart1_tx);
++
++    /* USART1 interrupt Init */
++    HAL_NVIC_SetPriority(USART1_IRQn, 0, 0);
++    HAL_NVIC_EnableIRQ(USART1_IRQn);
++  /* USER CODE BEGIN USART1_MspInit 1 */
++
++  /* USER CODE END USART1_MspInit 1 */
++  }
++}
++
++void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
++{
++
++  if(uartHandle->Instance==USART1)
++  {
++  /* USER CODE BEGIN USART1_MspDeInit 0 */
++
++  /* USER CODE END USART1_MspDeInit 0 */
++    /* Peripheral clock disable */
++    __HAL_RCC_USART1_CLK_DISABLE();
++
++    /**USART1 GPIO Configuration
++    PA9     ------> USART1_TX
++    PA10     ------> USART1_RX
++    */
++    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_9|GPIO_PIN_10);
++
++    /* USART1 DMA DeInit */
++    HAL_DMA_DeInit(uartHandle->hdmatx);
++
++    /* USART1 interrupt Deinit */
++    HAL_NVIC_DisableIRQ(USART1_IRQn);
++  /* USER CODE BEGIN USART1_MspDeInit 1 */
++
++  /* USER CODE END USART1_MspDeInit 1 */
++  }
++}
++
++/* USER CODE BEGIN 1 */
++
++/* USER CODE END 1 */
+--- a/Inc/wave.h
++++ b/Inc/wave.h
+@@ -61,7 +61,7 @@
+ #define WAVE_GZ_WIDTH  (WAVE_GZ_X_MAX - WAVE_GZ_X_MIN)
+ 
+ // 每个区域的点数
+-#define WAVE_POINTS_PER_AREA 175
++#define WAVE_POINTS_PER_AREA 140
+ 
+ void Wave_Init(void);
+ void Wave_Update(MPU6050_t *data);
+--- a/Src/wave.c
++++ b/Src/wave.c
+@@ -166,8 +166,8 @@
+         if(data < expanded_min) data = expanded_min;
+         
+         float ratio = (data - expanded_min) / (expanded_max - expanded_min);
+-        // 使用70%的区域高度，让波形在区域中更加平缓
+-        u8 y = area->y_max - (u8)(ratio * (area->height * 0.7f) + area->height * 0.15f);
++        // 使用85%的区域高度，提高波形占比
++        u8 y = area->y_max - (u8)(ratio * (area->height * 0.85f) + area->height * 0.075f);
+         
+         return y;
+     }
+@@ -180,8 +180,8 @@
+         if(data < compressed_min) data = compressed_min;
+         
+         float ratio = (data - compressed_min) / (compressed_max - compressed_min);
+-        // 使用75%的区域高度
+-        u8 y = area->y_max - (u8)(ratio * (area->height * 0.75f) + area->height * 0.125f);
++        // 使用90%的区域高度，提高波形占比
++        u8 y = area->y_max - (u8)(ratio * (area->height * 0.9f) + area->height * 0.05f);
+         
+         return y;
+     }
+@@ -281,6 +281,7 @@
+     float new_data[6];
+     float min_val[6], max_val[6];
+     u8 new_y[6][WAVE_POINTS_PER_AREA];
++    float smoothed_data[6];
+     
+     // 设置六个通道的数据和范围
+     new_data[WAVE_AX] = data->Ax;
+@@ -301,12 +302,18 @@
+     // 对每个通道进行处理
+     for(ch = 0; ch < 6; ch++)
+     {
+-        // 数组左移，新数据放末尾
+-        for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
+-        {
+-            wave_buf_all[ch][i] = wave_buf_all[ch][i + 1];
+-        }
+-        wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] = new_data[ch];
++        // 应用简单的移动平均滤波，提高波形平滑度
++        // 结合当前新数据和最近的历史数据
++        smoothed_data[ch] = (new_data[ch] * 2.0 + wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] + wave_buf_all[ch][WAVE_POINTS_PER_AREA - 2]) / 4.0;
++        
++        // 数组左移两个位置，加快波形前进速度
++        for(i = 0; i < WAVE_POINTS_PER_AREA - 2; i++)
++        {
++            wave_buf_all[ch][i] = wave_buf_all[ch][i + 2];
++        }
++        // 新数据填充到末尾两个位置
++        wave_buf_all[ch][WAVE_POINTS_PER_AREA - 2] = smoothed_data[ch];
++        wave_buf_all[ch][WAVE_POINTS_PER_AREA - 1] = smoothed_data[ch];
+         
+         // 计算新的Y坐标
+         for(i = 0; i < WAVE_POINTS_PER_AREA; i++)
+@@ -314,20 +321,39 @@
+             new_y[ch][i] = DataToYArea(wave_buf_all[ch][i], min_val[ch], max_val[ch], &wave_areas[ch]);
+         }
+         
+-        // 擦除旧线，画新线
+-        for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
+-        {
+-            u16 x1 = wave_areas[ch].x_min + i;
+-            u16 x2 = wave_areas[ch].x_min + i + 1;
+-            
+-            // 擦除旧线段（白色）
+-            if(!first_draw_all[ch])
++        // 对于第一次绘制，不需要擦除
++        if(first_draw_all[ch])
++        {
++            // 首次绘制，直接画线
++            for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
+             {
++                u16 x1 = wave_areas[ch].x_min + i;
++                u16 x2 = wave_areas[ch].x_min + i + 1;
++                LCD_DrawLine2(new_y[ch][i], x1, new_y[ch][i + 1], x2, Black);
++            }
++        }
++        else
++        {
++            // 使用逐像素擦除方式替代LCD_Fill函数
++            // 擦除旧线
++            for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
++            {
++                u16 x1 = wave_areas[ch].x_min + i;
++                u16 x2 = wave_areas[ch].x_min + i + 1;
++                
++                // 擦除旧线段（白色）
+                 LCD_DrawLine2(last_y_all[ch][i], x1, last_y_all[ch][i + 1], x2, White);
+             }
+             
+-            // 画新线段（黑色）
+-            LCD_DrawLine2(new_y[ch][i], x1, new_y[ch][i + 1], x2, Black);
++            // 画新线
++            for(i = 0; i < WAVE_POINTS_PER_AREA - 1; i++)
++            {
++                u16 x1 = wave_areas[ch].x_min + i;
++                u16 x2 = wave_areas[ch].x_min + i + 1;
++                
++                // 画新线段（黑色）
++                LCD_DrawLine2(new_y[ch][i], x1, new_y[ch][i + 1], x2, Black);
++            }
+         }
+         
+         // 保存当前Y坐标
+@@ -349,3 +375,9 @@
+     Wave_SetChannel(ch);
+     LCD_Clear(White);
+ }
++
++
++
++
++
++

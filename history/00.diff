@@ -1,0 +1,2801 @@
+--- /dev/null
++++ b/Core/Inc/gpio.h
+@@ -0,0 +1,49 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    gpio.h
++  * @brief   This file contains all the function prototypes for
++  *          the gpio.c file
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef __GPIO_H__
++#define __GPIO_H__
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++/* USER CODE BEGIN Private defines */
++
++/* USER CODE END Private defines */
++
++void MX_GPIO_Init(void);
++
++/* USER CODE BEGIN Prototypes */
++
++/* USER CODE END Prototypes */
++
++#ifdef __cplusplus
++}
++#endif
++#endif /*__ GPIO_H__ */
++
+--- /dev/null
++++ b/Core/Inc/main.h
+@@ -0,0 +1,69 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file           : main.h
++  * @brief          : Header for main.c file.
++  *                   This file contains the common defines of the application.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef __MAIN_H
++#define __MAIN_H
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Includes ------------------------------------------------------------------*/
++#include "stm32g4xx_hal.h"
++
++/* Private includes ----------------------------------------------------------*/
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++/* Exported types ------------------------------------------------------------*/
++/* USER CODE BEGIN ET */
++
++/* USER CODE END ET */
++
++/* Exported constants --------------------------------------------------------*/
++/* USER CODE BEGIN EC */
++
++/* USER CODE END EC */
++
++/* Exported macro ------------------------------------------------------------*/
++/* USER CODE BEGIN EM */
++
++/* USER CODE END EM */
++
++/* Exported functions prototypes ---------------------------------------------*/
++void Error_Handler(void);
++
++/* USER CODE BEGIN EFP */
++
++/* USER CODE END EFP */
++
++/* Private defines -----------------------------------------------------------*/
++
++/* USER CODE BEGIN Private defines */
++
++/* USER CODE END Private defines */
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* __MAIN_H */
+--- /dev/null
++++ b/Core/Inc/stm32g4xx_hal_conf.h
+@@ -0,0 +1,380 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    stm32g4xx_hal_conf.h
++  * @author  MCD Application Team
++  * @brief   HAL configuration file
++  ******************************************************************************
++ * @attention
++  *
++  * Copyright (c) 2019 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef STM32G4xx_HAL_CONF_H
++#define STM32G4xx_HAL_CONF_H
++
++#ifdef __cplusplus
++ extern "C" {
++#endif
++
++/* Exported types ------------------------------------------------------------*/
++/* Exported constants --------------------------------------------------------*/
++
++/* ########################## Module Selection ############################## */
++/**
++  * @brief This is the list of modules to be used in the HAL driver
++  */
++
++#define HAL_MODULE_ENABLED
++
++  /*#define HAL_ADC_MODULE_ENABLED   */
++/*#define HAL_COMP_MODULE_ENABLED   */
++/*#define HAL_CORDIC_MODULE_ENABLED   */
++/*#define HAL_CRC_MODULE_ENABLED   */
++/*#define HAL_CRYP_MODULE_ENABLED   */
++/*#define HAL_DAC_MODULE_ENABLED   */
++/*#define HAL_FDCAN_MODULE_ENABLED   */
++/*#define HAL_FMAC_MODULE_ENABLED   */
++/*#define HAL_HRTIM_MODULE_ENABLED   */
++/*#define HAL_IRDA_MODULE_ENABLED   */
++/*#define HAL_IWDG_MODULE_ENABLED   */
++/*#define HAL_I2C_MODULE_ENABLED   */
++/*#define HAL_I2S_MODULE_ENABLED   */
++/*#define HAL_LPTIM_MODULE_ENABLED   */
++/*#define HAL_NAND_MODULE_ENABLED   */
++/*#define HAL_NOR_MODULE_ENABLED   */
++/*#define HAL_OPAMP_MODULE_ENABLED   */
++/*#define HAL_PCD_MODULE_ENABLED   */
++/*#define HAL_QSPI_MODULE_ENABLED   */
++/*#define HAL_RNG_MODULE_ENABLED   */
++/*#define HAL_RTC_MODULE_ENABLED   */
++/*#define HAL_SAI_MODULE_ENABLED   */
++/*#define HAL_SMARTCARD_MODULE_ENABLED   */
++/*#define HAL_SMBUS_MODULE_ENABLED   */
++/*#define HAL_SPI_MODULE_ENABLED   */
++/*#define HAL_SRAM_MODULE_ENABLED   */
++/*#define HAL_TIM_MODULE_ENABLED   */
++/*#define HAL_UART_MODULE_ENABLED   */
++/*#define HAL_USART_MODULE_ENABLED   */
++/*#define HAL_WWDG_MODULE_ENABLED   */
++#define HAL_GPIO_MODULE_ENABLED
++#define HAL_EXTI_MODULE_ENABLED
++#define HAL_DMA_MODULE_ENABLED
++#define HAL_RCC_MODULE_ENABLED
++#define HAL_FLASH_MODULE_ENABLED
++#define HAL_PWR_MODULE_ENABLED
++#define HAL_CORTEX_MODULE_ENABLED
++
++/* ########################## Register Callbacks selection ############################## */
++/**
++  * @brief This is the list of modules where register callback can be used
++  */
++#define USE_HAL_ADC_REGISTER_CALLBACKS        0U
++#define USE_HAL_COMP_REGISTER_CALLBACKS       0U
++#define USE_HAL_CORDIC_REGISTER_CALLBACKS     0U
++#define USE_HAL_CRYP_REGISTER_CALLBACKS       0U
++#define USE_HAL_DAC_REGISTER_CALLBACKS        0U
++#define USE_HAL_EXTI_REGISTER_CALLBACKS       0U
++#define USE_HAL_FDCAN_REGISTER_CALLBACKS      0U
++#define USE_HAL_FMAC_REGISTER_CALLBACKS       0U
++#define USE_HAL_HRTIM_REGISTER_CALLBACKS      0U
++#define USE_HAL_I2C_REGISTER_CALLBACKS        0U
++#define USE_HAL_I2S_REGISTER_CALLBACKS        0U
++#define USE_HAL_IRDA_REGISTER_CALLBACKS       0U
++#define USE_HAL_LPTIM_REGISTER_CALLBACKS      0U
++#define USE_HAL_NAND_REGISTER_CALLBACKS       0U
++#define USE_HAL_NOR_REGISTER_CALLBACKS        0U
++#define USE_HAL_OPAMP_REGISTER_CALLBACKS      0U
++#define USE_HAL_PCD_REGISTER_CALLBACKS        0U
++#define USE_HAL_QSPI_REGISTER_CALLBACKS       0U
++#define USE_HAL_RNG_REGISTER_CALLBACKS        0U
++#define USE_HAL_RTC_REGISTER_CALLBACKS        0U
++#define USE_HAL_SAI_REGISTER_CALLBACKS        0U
++#define USE_HAL_SMARTCARD_REGISTER_CALLBACKS  0U
++#define USE_HAL_SMBUS_REGISTER_CALLBACKS      0U
++#define USE_HAL_SPI_REGISTER_CALLBACKS        0U
++#define USE_HAL_SRAM_REGISTER_CALLBACKS       0U
++#define USE_HAL_TIM_REGISTER_CALLBACKS        0U
++#define USE_HAL_UART_REGISTER_CALLBACKS       0U
++#define USE_HAL_USART_REGISTER_CALLBACKS      0U
++#define USE_HAL_WWDG_REGISTER_CALLBACKS       0U
++
++/* ########################## Oscillator Values adaptation ####################*/
++/**
++  * @brief Adjust the value of External High Speed oscillator (HSE) used in your application.
++  *        This value is used by the RCC HAL module to compute the system frequency
++  *        (when HSE is used as system clock source, directly or through the PLL).
++  */
++#if !defined  (HSE_VALUE)
++  #define HSE_VALUE    (24000000UL) /*!< Value of the External oscillator in Hz */
++#endif /* HSE_VALUE */
++
++#if !defined  (HSE_STARTUP_TIMEOUT)
++  #define HSE_STARTUP_TIMEOUT    (100UL)   /*!< Time out for HSE start up, in ms */
++#endif /* HSE_STARTUP_TIMEOUT */
++
++/**
++  * @brief Internal High Speed oscillator (HSI) value.
++  *        This value is used by the RCC HAL module to compute the system frequency
++  *        (when HSI is used as system clock source, directly or through the PLL).
++  */
++#if !defined  (HSI_VALUE)
++  #define HSI_VALUE    (16000000UL) /*!< Value of the Internal oscillator in Hz*/
++#endif /* HSI_VALUE */
++
++/**
++  * @brief Internal High Speed oscillator (HSI48) value for USB FS and RNG.
++  *        This internal oscillator is mainly dedicated to provide a high precision clock to
++  *        the USB peripheral by means of a special Clock Recovery System (CRS) circuitry.
++  *        When the CRS is not used, the HSI48 RC oscillator runs on it default frequency
++  *        which is subject to manufacturing process variations.
++  */
++#if !defined  (HSI48_VALUE)
++  #define HSI48_VALUE   (48000000UL) /*!< Value of the Internal High Speed oscillator for USB FS/RNG in Hz.
++                                               The real value my vary depending on manufacturing process variations.*/
++#endif /* HSI48_VALUE */
++
++/**
++  * @brief Internal Low Speed oscillator (LSI) value.
++  */
++#if !defined  (LSI_VALUE)
++/*!< Value of the Internal Low Speed oscillator in Hz
++The real value may vary depending on the variations in voltage and temperature.*/
++#define LSI_VALUE  (32000UL)     /*!< LSI Typical Value in Hz*/
++#endif /* LSI_VALUE */
++/**
++  * @brief External Low Speed oscillator (LSE) value.
++  *        This value is used by the UART, RTC HAL module to compute the system frequency
++  */
++#if !defined  (LSE_VALUE)
++#define LSE_VALUE  (32768UL)    /*!< Value of the External Low Speed oscillator in Hz */
++#endif /* LSE_VALUE */
++
++#if !defined  (LSE_STARTUP_TIMEOUT)
++#define LSE_STARTUP_TIMEOUT    (5000UL)   /*!< Time out for LSE start up, in ms */
++#endif /* LSE_STARTUP_TIMEOUT */
++
++/**
++  * @brief External clock source for I2S and SAI peripherals
++  *        This value is used by the I2S and SAI HAL modules to compute the I2S and SAI clock source
++  *        frequency, this source is inserted directly through I2S_CKIN pad.
++  */
++#if !defined  (EXTERNAL_CLOCK_VALUE)
++#define EXTERNAL_CLOCK_VALUE    (12288000UL) /*!< Value of the External oscillator in Hz*/
++#endif /* EXTERNAL_CLOCK_VALUE */
++
++/* Tip: To avoid modifying this file each time you need to use different HSE,
++   ===  you can define the HSE value in your toolchain compiler preprocessor. */
++
++/* ########################### System Configuration ######################### */
++/**
++  * @brief This is the HAL system configuration section
++  */
++
++#define  VDD_VALUE                   (3300UL) /*!< Value of VDD in mv */
++#define  TICK_INT_PRIORITY           (15UL)    /*!< tick interrupt priority (lowest by default)  */
++#define  USE_RTOS                     0U
++#define  PREFETCH_ENABLE              0U
++#define  INSTRUCTION_CACHE_ENABLE     1U
++#define  DATA_CACHE_ENABLE            1U
++
++/* ########################## Assert Selection ############################## */
++/**
++  * @brief Uncomment the line below to expanse the "assert_param" macro in the
++  *        HAL drivers code
++  */
++/* #define USE_FULL_ASSERT    1U */
++
++/* ################## SPI peripheral configuration ########################## */
++
++/* CRC FEATURE: Use to activate CRC feature inside HAL SPI Driver
++ * Activated: CRC code is present inside driver
++ * Deactivated: CRC code cleaned from driver
++ */
++
++#define USE_SPI_CRC                   0U
++
++/* Includes ------------------------------------------------------------------*/
++/**
++  * @brief Include module's header file
++  */
++
++#ifdef HAL_RCC_MODULE_ENABLED
++#include "stm32g4xx_hal_rcc.h"
++#endif /* HAL_RCC_MODULE_ENABLED */
++
++#ifdef HAL_GPIO_MODULE_ENABLED
++#include "stm32g4xx_hal_gpio.h"
++#endif /* HAL_GPIO_MODULE_ENABLED */
++
++#ifdef HAL_DMA_MODULE_ENABLED
++#include "stm32g4xx_hal_dma.h"
++#endif /* HAL_DMA_MODULE_ENABLED */
++
++#ifdef HAL_CORTEX_MODULE_ENABLED
++#include "stm32g4xx_hal_cortex.h"
++#endif /* HAL_CORTEX_MODULE_ENABLED */
++
++#ifdef HAL_ADC_MODULE_ENABLED
++#include "stm32g4xx_hal_adc.h"
++#endif /* HAL_ADC_MODULE_ENABLED */
++
++#ifdef HAL_COMP_MODULE_ENABLED
++#include "stm32g4xx_hal_comp.h"
++#endif /* HAL_COMP_MODULE_ENABLED */
++
++#ifdef HAL_CORDIC_MODULE_ENABLED
++#include "stm32g4xx_hal_cordic.h"
++#endif /* HAL_CORDIC_MODULE_ENABLED */
++
++#ifdef HAL_CRC_MODULE_ENABLED
++#include "stm32g4xx_hal_crc.h"
++#endif /* HAL_CRC_MODULE_ENABLED */
++
++#ifdef HAL_CRYP_MODULE_ENABLED
++#include "stm32g4xx_hal_cryp.h"
++#endif /* HAL_CRYP_MODULE_ENABLED */
++
++#ifdef HAL_DAC_MODULE_ENABLED
++#include "stm32g4xx_hal_dac.h"
++#endif /* HAL_DAC_MODULE_ENABLED */
++
++#ifdef HAL_EXTI_MODULE_ENABLED
++#include "stm32g4xx_hal_exti.h"
++#endif /* HAL_EXTI_MODULE_ENABLED */
++
++#ifdef HAL_FDCAN_MODULE_ENABLED
++#include "stm32g4xx_hal_fdcan.h"
++#endif /* HAL_FDCAN_MODULE_ENABLED */
++
++#ifdef HAL_FLASH_MODULE_ENABLED
++#include "stm32g4xx_hal_flash.h"
++#endif /* HAL_FLASH_MODULE_ENABLED */
++
++#ifdef HAL_FMAC_MODULE_ENABLED
++#include "stm32g4xx_hal_fmac.h"
++#endif /* HAL_FMAC_MODULE_ENABLED */
++
++#ifdef HAL_HRTIM_MODULE_ENABLED
++#include "stm32g4xx_hal_hrtim.h"
++#endif /* HAL_HRTIM_MODULE_ENABLED */
++
++#ifdef HAL_IRDA_MODULE_ENABLED
++#include "stm32g4xx_hal_irda.h"
++#endif /* HAL_IRDA_MODULE_ENABLED */
++
++#ifdef HAL_IWDG_MODULE_ENABLED
++#include "stm32g4xx_hal_iwdg.h"
++#endif /* HAL_IWDG_MODULE_ENABLED */
++
++#ifdef HAL_I2C_MODULE_ENABLED
++#include "stm32g4xx_hal_i2c.h"
++#endif /* HAL_I2C_MODULE_ENABLED */
++
++#ifdef HAL_I2S_MODULE_ENABLED
++#include "stm32g4xx_hal_i2s.h"
++#endif /* HAL_I2S_MODULE_ENABLED */
++
++#ifdef HAL_LPTIM_MODULE_ENABLED
++#include "stm32g4xx_hal_lptim.h"
++#endif /* HAL_LPTIM_MODULE_ENABLED */
++
++#ifdef HAL_NAND_MODULE_ENABLED
++#include "stm32g4xx_hal_nand.h"
++#endif /* HAL_NAND_MODULE_ENABLED */
++
++#ifdef HAL_NOR_MODULE_ENABLED
++#include "stm32g4xx_hal_nor.h"
++#endif /* HAL_NOR_MODULE_ENABLED */
++
++#ifdef HAL_OPAMP_MODULE_ENABLED
++#include "stm32g4xx_hal_opamp.h"
++#endif /* HAL_OPAMP_MODULE_ENABLED */
++
++#ifdef HAL_PCD_MODULE_ENABLED
++#include "stm32g4xx_hal_pcd.h"
++#endif /* HAL_PCD_MODULE_ENABLED */
++
++#ifdef HAL_PWR_MODULE_ENABLED
++#include "stm32g4xx_hal_pwr.h"
++#endif /* HAL_PWR_MODULE_ENABLED */
++
++#ifdef HAL_QSPI_MODULE_ENABLED
++#include "stm32g4xx_hal_qspi.h"
++#endif /* HAL_QSPI_MODULE_ENABLED */
++
++#ifdef HAL_RNG_MODULE_ENABLED
++#include "stm32g4xx_hal_rng.h"
++#endif /* HAL_RNG_MODULE_ENABLED */
++
++#ifdef HAL_RTC_MODULE_ENABLED
++#include "stm32g4xx_hal_rtc.h"
++#endif /* HAL_RTC_MODULE_ENABLED */
++
++#ifdef HAL_SAI_MODULE_ENABLED
++#include "stm32g4xx_hal_sai.h"
++#endif /* HAL_SAI_MODULE_ENABLED */
++
++#ifdef HAL_SMARTCARD_MODULE_ENABLED
++#include "stm32g4xx_hal_smartcard.h"
++#endif /* HAL_SMARTCARD_MODULE_ENABLED */
++
++#ifdef HAL_SMBUS_MODULE_ENABLED
++#include "stm32g4xx_hal_smbus.h"
++#endif /* HAL_SMBUS_MODULE_ENABLED */
++
++#ifdef HAL_SPI_MODULE_ENABLED
++#include "stm32g4xx_hal_spi.h"
++#endif /* HAL_SPI_MODULE_ENABLED */
++
++#ifdef HAL_SRAM_MODULE_ENABLED
++#include "stm32g4xx_hal_sram.h"
++#endif /* HAL_SRAM_MODULE_ENABLED */
++
++#ifdef HAL_TIM_MODULE_ENABLED
++#include "stm32g4xx_hal_tim.h"
++#endif /* HAL_TIM_MODULE_ENABLED */
++
++#ifdef HAL_UART_MODULE_ENABLED
++#include "stm32g4xx_hal_uart.h"
++#endif /* HAL_UART_MODULE_ENABLED */
++
++#ifdef HAL_USART_MODULE_ENABLED
++#include "stm32g4xx_hal_usart.h"
++#endif /* HAL_USART_MODULE_ENABLED */
++
++#ifdef HAL_WWDG_MODULE_ENABLED
++#include "stm32g4xx_hal_wwdg.h"
++#endif /* HAL_WWDG_MODULE_ENABLED */
++
++/* Exported macro ------------------------------------------------------------*/
++#ifdef  USE_FULL_ASSERT
++/**
++  * @brief  The assert_param macro is used for function's parameters check.
++  * @param  expr: If expr is false, it calls assert_failed function
++  *         which reports the name of the source file and the source
++  *         line number of the call that failed.
++  *         If expr is true, it returns no value.
++  * @retval None
++  */
++#define assert_param(expr) ((expr) ? (void)0U : assert_failed((uint8_t *)__FILE__, __LINE__))
++/* Exported functions ------------------------------------------------------- */
++void assert_failed(uint8_t *file, uint32_t line);
++#else
++#define assert_param(expr) ((void)0U)
++#endif /* USE_FULL_ASSERT */
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* STM32G4xx_HAL_CONF_H */
+--- /dev/null
++++ b/Core/Inc/stm32g4xx_it.h
+@@ -0,0 +1,66 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    stm32g4xx_it.h
++  * @brief   This file contains the headers of the interrupt handlers.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef __STM32G4xx_IT_H
++#define __STM32G4xx_IT_H
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Private includes ----------------------------------------------------------*/
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++/* Exported types ------------------------------------------------------------*/
++/* USER CODE BEGIN ET */
++
++/* USER CODE END ET */
++
++/* Exported constants --------------------------------------------------------*/
++/* USER CODE BEGIN EC */
++
++/* USER CODE END EC */
++
++/* Exported macro ------------------------------------------------------------*/
++/* USER CODE BEGIN EM */
++
++/* USER CODE END EM */
++
++/* Exported functions prototypes ---------------------------------------------*/
++void NMI_Handler(void);
++void HardFault_Handler(void);
++void MemManage_Handler(void);
++void BusFault_Handler(void);
++void UsageFault_Handler(void);
++void SVC_Handler(void);
++void DebugMon_Handler(void);
++void PendSV_Handler(void);
++void SysTick_Handler(void);
++/* USER CODE BEGIN EFP */
++
++/* USER CODE END EFP */
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* __STM32G4xx_IT_H */
+--- /dev/null
++++ b/Core/Src/gpio.c
+@@ -0,0 +1,53 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    gpio.c
++  * @brief   This file provides code for the configuration
++  *          of all used GPIO pins.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Includes ------------------------------------------------------------------*/
++#include "gpio.h"
++
++/* USER CODE BEGIN 0 */
++
++/* USER CODE END 0 */
++
++/*----------------------------------------------------------------------------*/
++/* Configure GPIO                                                             */
++/*----------------------------------------------------------------------------*/
++/* USER CODE BEGIN 1 */
++
++/* USER CODE END 1 */
++
++/** Configure pins as
++        * Analog
++        * Input
++        * Output
++        * EVENT_OUT
++        * EXTI
++*/
++void MX_GPIO_Init(void)
++{
++
++  /* GPIO Ports Clock Enable */
++  __HAL_RCC_GPIOF_CLK_ENABLE();
++  __HAL_RCC_GPIOA_CLK_ENABLE();
++
++}
++
++/* USER CODE BEGIN 2 */
++
++/* USER CODE END 2 */
+--- /dev/null
++++ b/Core/Src/main.c
+@@ -0,0 +1,182 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file           : main.c
++  * @brief          : Main program body
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++#include "gpio.h"
++
++/* Private includes ----------------------------------------------------------*/
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++/* Private typedef -----------------------------------------------------------*/
++/* USER CODE BEGIN PTD */
++
++/* USER CODE END PTD */
++
++/* Private define ------------------------------------------------------------*/
++/* USER CODE BEGIN PD */
++
++/* USER CODE END PD */
++
++/* Private macro -------------------------------------------------------------*/
++/* USER CODE BEGIN PM */
++
++/* USER CODE END PM */
++
++/* Private variables ---------------------------------------------------------*/
++
++/* USER CODE BEGIN PV */
++
++/* USER CODE END PV */
++
++/* Private function prototypes -----------------------------------------------*/
++void SystemClock_Config(void);
++/* USER CODE BEGIN PFP */
++
++/* USER CODE END PFP */
++
++/* Private user code ---------------------------------------------------------*/
++/* USER CODE BEGIN 0 */
++
++/* USER CODE END 0 */
++
++/**
++  * @brief  The application entry point.
++  * @retval int
++  */
++int main(void)
++{
++
++  /* USER CODE BEGIN 1 */
++
++  /* USER CODE END 1 */
++
++  /* MCU Configuration--------------------------------------------------------*/
++
++  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
++  HAL_Init();
++
++  /* USER CODE BEGIN Init */
++
++  /* USER CODE END Init */
++
++  /* Configure the system clock */
++  SystemClock_Config();
++
++  /* USER CODE BEGIN SysInit */
++
++  /* USER CODE END SysInit */
++
++  /* Initialize all configured peripherals */
++  MX_GPIO_Init();
++  /* USER CODE BEGIN 2 */
++
++  /* USER CODE END 2 */
++
++  /* Infinite loop */
++  /* USER CODE BEGIN WHILE */
++  while (1)
++  {
++    /* USER CODE END WHILE */
++
++    /* USER CODE BEGIN 3 */
++  }
++  /* USER CODE END 3 */
++}
++
++/**
++  * @brief System Clock Configuration
++  * @retval None
++  */
++void SystemClock_Config(void)
++{
++  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
++  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
++
++  /** Configure the main internal regulator output voltage
++  */
++  HAL_PWREx_ControlVoltageScaling(PWR_REGULATOR_VOLTAGE_SCALE1);
++
++  /** Initializes the RCC Oscillators according to the specified parameters
++  * in the RCC_OscInitTypeDef structure.
++  */
++  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
++  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
++  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
++  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
++  RCC_OscInitStruct.PLL.PLLM = RCC_PLLM_DIV3;
++  RCC_OscInitStruct.PLL.PLLN = 20;
++  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
++  RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
++  RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;
++  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
++  {
++    Error_Handler();
++  }
++
++  /** Initializes the CPU, AHB and APB buses clocks
++  */
++  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
++                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
++  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
++  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
++  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
++  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
++
++  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
++  {
++    Error_Handler();
++  }
++}
++
++/* USER CODE BEGIN 4 */
++
++/* USER CODE END 4 */
++
++/**
++  * @brief  This function is executed in case of error occurrence.
++  * @retval None
++  */
++void Error_Handler(void)
++{
++  /* USER CODE BEGIN Error_Handler_Debug */
++  /* User can add his own implementation to report the HAL error return state */
++  __disable_irq();
++  while (1)
++  {
++  }
++  /* USER CODE END Error_Handler_Debug */
++}
++#ifdef USE_FULL_ASSERT
++/**
++  * @brief  Reports the name of the source file and the source line number
++  *         where the assert_param error has occurred.
++  * @param  file: pointer to the source file name
++  * @param  line: assert_param error line source number
++  * @retval None
++  */
++void assert_failed(uint8_t *file, uint32_t line)
++{
++  /* USER CODE BEGIN 6 */
++  /* User can add his own implementation to report the file name and line number,
++     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
++  /* USER CODE END 6 */
++}
++#endif /* USE_FULL_ASSERT */
+--- /dev/null
++++ b/Core/Src/stm32g4xx_hal_msp.c
+@@ -0,0 +1,86 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file         stm32g4xx_hal_msp.c
++  * @brief        This file provides code for the MSP Initialization
++  *               and de-Initialization codes.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++/* USER CODE BEGIN Includes */
++
++/* USER CODE END Includes */
++
++/* Private typedef -----------------------------------------------------------*/
++/* USER CODE BEGIN TD */
++
++/* USER CODE END TD */
++
++/* Private define ------------------------------------------------------------*/
++/* USER CODE BEGIN Define */
++
++/* USER CODE END Define */
++
++/* Private macro -------------------------------------------------------------*/
++/* USER CODE BEGIN Macro */
++
++/* USER CODE END Macro */
++
++/* Private variables ---------------------------------------------------------*/
++/* USER CODE BEGIN PV */
++
++/* USER CODE END PV */
++
++/* Private function prototypes -----------------------------------------------*/
++/* USER CODE BEGIN PFP */
++
++/* USER CODE END PFP */
++
++/* External functions --------------------------------------------------------*/
++/* USER CODE BEGIN ExternalFunctions */
++
++/* USER CODE END ExternalFunctions */
++
++/* USER CODE BEGIN 0 */
++
++/* USER CODE END 0 */
++/**
++  * Initializes the Global MSP.
++  */
++void HAL_MspInit(void)
++{
++
++  /* USER CODE BEGIN MspInit 0 */
++
++  /* USER CODE END MspInit 0 */
++
++  __HAL_RCC_SYSCFG_CLK_ENABLE();
++  __HAL_RCC_PWR_CLK_ENABLE();
++
++  /* System interrupt init*/
++
++  /** Disable the internal Pull-Up in Dead Battery pins of UCPD peripheral
++  */
++  HAL_PWREx_DisableUCPDDeadBattery();
++
++  /* USER CODE BEGIN MspInit 1 */
++
++  /* USER CODE END MspInit 1 */
++}
++
++/* USER CODE BEGIN 1 */
++
++/* USER CODE END 1 */
+--- /dev/null
++++ b/Core/Src/stm32g4xx_it.c
+@@ -0,0 +1,203 @@
++/* USER CODE BEGIN Header */
++/**
++  ******************************************************************************
++  * @file    stm32g4xx_it.c
++  * @brief   Interrupt Service Routines.
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2025 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++/* USER CODE END Header */
++
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++#include "stm32g4xx_it.h"
++/* Private includes ----------------------------------------------------------*/
++/* USER CODE BEGIN Includes */
++/* USER CODE END Includes */
++
++/* Private typedef -----------------------------------------------------------*/
++/* USER CODE BEGIN TD */
++
++/* USER CODE END TD */
++
++/* Private define ------------------------------------------------------------*/
++/* USER CODE BEGIN PD */
++
++/* USER CODE END PD */
++
++/* Private macro -------------------------------------------------------------*/
++/* USER CODE BEGIN PM */
++
++/* USER CODE END PM */
++
++/* Private variables ---------------------------------------------------------*/
++/* USER CODE BEGIN PV */
++
++/* USER CODE END PV */
++
++/* Private function prototypes -----------------------------------------------*/
++/* USER CODE BEGIN PFP */
++
++/* USER CODE END PFP */
++
++/* Private user code ---------------------------------------------------------*/
++/* USER CODE BEGIN 0 */
++
++/* USER CODE END 0 */
++
++/* External variables --------------------------------------------------------*/
++
++/* USER CODE BEGIN EV */
++
++/* USER CODE END EV */
++
++/******************************************************************************/
++/*           Cortex-M4 Processor Interruption and Exception Handlers          */
++/******************************************************************************/
++/**
++  * @brief This function handles Non maskable interrupt.
++  */
++void NMI_Handler(void)
++{
++  /* USER CODE BEGIN NonMaskableInt_IRQn 0 */
++
++  /* USER CODE END NonMaskableInt_IRQn 0 */
++  /* USER CODE BEGIN NonMaskableInt_IRQn 1 */
++   while (1)
++  {
++  }
++  /* USER CODE END NonMaskableInt_IRQn 1 */
++}
++
++/**
++  * @brief This function handles Hard fault interrupt.
++  */
++void HardFault_Handler(void)
++{
++  /* USER CODE BEGIN HardFault_IRQn 0 */
++
++  /* USER CODE END HardFault_IRQn 0 */
++  while (1)
++  {
++    /* USER CODE BEGIN W1_HardFault_IRQn 0 */
++    /* USER CODE END W1_HardFault_IRQn 0 */
++  }
++}
++
++/**
++  * @brief This function handles Memory management fault.
++  */
++void MemManage_Handler(void)
++{
++  /* USER CODE BEGIN MemoryManagement_IRQn 0 */
++
++  /* USER CODE END MemoryManagement_IRQn 0 */
++  while (1)
++  {
++    /* USER CODE BEGIN W1_MemoryManagement_IRQn 0 */
++    /* USER CODE END W1_MemoryManagement_IRQn 0 */
++  }
++}
++
++/**
++  * @brief This function handles Prefetch fault, memory access fault.
++  */
++void BusFault_Handler(void)
++{
++  /* USER CODE BEGIN BusFault_IRQn 0 */
++
++  /* USER CODE END BusFault_IRQn 0 */
++  while (1)
++  {
++    /* USER CODE BEGIN W1_BusFault_IRQn 0 */
++    /* USER CODE END W1_BusFault_IRQn 0 */
++  }
++}
++
++/**
++  * @brief This function handles Undefined instruction or illegal state.
++  */
++void UsageFault_Handler(void)
++{
++  /* USER CODE BEGIN UsageFault_IRQn 0 */
++
++  /* USER CODE END UsageFault_IRQn 0 */
++  while (1)
++  {
++    /* USER CODE BEGIN W1_UsageFault_IRQn 0 */
++    /* USER CODE END W1_UsageFault_IRQn 0 */
++  }
++}
++
++/**
++  * @brief This function handles System service call via SWI instruction.
++  */
++void SVC_Handler(void)
++{
++  /* USER CODE BEGIN SVCall_IRQn 0 */
++
++  /* USER CODE END SVCall_IRQn 0 */
++  /* USER CODE BEGIN SVCall_IRQn 1 */
++
++  /* USER CODE END SVCall_IRQn 1 */
++}
++
++/**
++  * @brief This function handles Debug monitor.
++  */
++void DebugMon_Handler(void)
++{
++  /* USER CODE BEGIN DebugMonitor_IRQn 0 */
++
++  /* USER CODE END DebugMonitor_IRQn 0 */
++  /* USER CODE BEGIN DebugMonitor_IRQn 1 */
++
++  /* USER CODE END DebugMonitor_IRQn 1 */
++}
++
++/**
++  * @brief This function handles Pendable request for system service.
++  */
++void PendSV_Handler(void)
++{
++  /* USER CODE BEGIN PendSV_IRQn 0 */
++
++  /* USER CODE END PendSV_IRQn 0 */
++  /* USER CODE BEGIN PendSV_IRQn 1 */
++
++  /* USER CODE END PendSV_IRQn 1 */
++}
++
++/**
++  * @brief This function handles System tick timer.
++  */
++void SysTick_Handler(void)
++{
++  /* USER CODE BEGIN SysTick_IRQn 0 */
++
++  /* USER CODE END SysTick_IRQn 0 */
++  HAL_IncTick();
++  /* USER CODE BEGIN SysTick_IRQn 1 */
++
++  /* USER CODE END SysTick_IRQn 1 */
++}
++
++/******************************************************************************/
++/* STM32G4xx Peripheral Interrupt Handlers                                    */
++/* Add here the Interrupt Handlers for the used peripherals.                  */
++/* For the available peripheral interrupt handler names,                      */
++/* please refer to the startup file (startup_stm32g4xx.s).                    */
++/******************************************************************************/
++
++/* USER CODE BEGIN 1 */
++
++/* USER CODE END 1 */
+--- /dev/null
++++ b/Core/Src/system_stm32g4xx.c
+@@ -0,0 +1,285 @@
++/**
++  ******************************************************************************
++  * @file    system_stm32g4xx.c
++  * @author  MCD Application Team
++  * @brief   CMSIS Cortex-M4 Device Peripheral Access Layer System Source File
++  *
++  *   This file provides two functions and one global variable to be called from
++  *   user application:
++  *      - SystemInit(): This function is called at startup just after reset and
++  *                      before branch to main program. This call is made inside
++  *                      the "startup_stm32g4xx.s" file.
++  *
++  *      - SystemCoreClock variable: Contains the core clock (HCLK), it can be used
++  *                                  by the user application to setup the SysTick
++  *                                  timer or configure other parameters.
++  *
++  *      - SystemCoreClockUpdate(): Updates the variable SystemCoreClock and must
++  *                                 be called whenever the core clock is changed
++  *                                 during program execution.
++  *
++  *   After each device reset the HSI (16 MHz) is used as system clock source.
++  *   Then SystemInit() function is called, in "startup_stm32g4xx.s" file, to
++  *   configure the system clock before to branch to main program.
++  *
++  *   This file configures the system clock as follows:
++  *=============================================================================
++  *-----------------------------------------------------------------------------
++  *        System Clock source                    | HSI
++  *-----------------------------------------------------------------------------
++  *        SYSCLK(Hz)                             | 16000000
++  *-----------------------------------------------------------------------------
++  *        HCLK(Hz)                               | 16000000
++  *-----------------------------------------------------------------------------
++  *        AHB Prescaler                          | 1
++  *-----------------------------------------------------------------------------
++  *        APB1 Prescaler                         | 1
++  *-----------------------------------------------------------------------------
++  *        APB2 Prescaler                         | 1
++  *-----------------------------------------------------------------------------
++  *        PLL_M                                  | 1
++  *-----------------------------------------------------------------------------
++  *        PLL_N                                  | 16
++  *-----------------------------------------------------------------------------
++  *        PLL_P                                  | 7
++  *-----------------------------------------------------------------------------
++  *        PLL_Q                                  | 2
++  *-----------------------------------------------------------------------------
++  *        PLL_R                                  | 2
++  *-----------------------------------------------------------------------------
++  *        Require 48MHz for RNG                  | Disabled
++  *-----------------------------------------------------------------------------
++  *=============================================================================
++  ******************************************************************************
++  * @attention
++  *
++  * Copyright (c) 2019 STMicroelectronics.
++  * All rights reserved.
++  *
++  * This software is licensed under terms that can be found in the LICENSE file
++  * in the root directory of this software component.
++  * If no LICENSE file comes with this software, it is provided AS-IS.
++  *
++  ******************************************************************************
++  */
++
++/** @addtogroup CMSIS
++  * @{
++  */
++
++/** @addtogroup stm32g4xx_system
++  * @{
++  */
++
++/** @addtogroup STM32G4xx_System_Private_Includes
++  * @{
++  */
++
++#include "stm32g4xx.h"
++
++#if !defined  (HSE_VALUE)
++  #define HSE_VALUE     24000000U /*!< Value of the External oscillator in Hz */
++#endif /* HSE_VALUE */
++
++#if !defined  (HSI_VALUE)
++  #define HSI_VALUE    16000000U /*!< Value of the Internal oscillator in Hz*/
++#endif /* HSI_VALUE */
++
++/**
++  * @}
++  */
++
++/** @addtogroup STM32G4xx_System_Private_TypesDefinitions
++  * @{
++  */
++
++/**
++  * @}
++  */
++
++/** @addtogroup STM32G4xx_System_Private_Defines
++  * @{
++  */
++
++/************************* Miscellaneous Configuration ************************/
++/* Note: Following vector table addresses must be defined in line with linker
++         configuration. */
++/*!< Uncomment the following line if you need to relocate the vector table
++     anywhere in Flash or Sram, else the vector table is kept at the automatic
++     remap of boot address selected */
++/* #define USER_VECT_TAB_ADDRESS */
++
++#if defined(USER_VECT_TAB_ADDRESS)
++/*!< Uncomment the following line if you need to relocate your vector Table
++     in Sram else user remap will be done in Flash. */
++/* #define VECT_TAB_SRAM */
++#if defined(VECT_TAB_SRAM)
++#define VECT_TAB_BASE_ADDRESS   SRAM_BASE       /*!< Vector Table base address field.
++                                                     This value must be a multiple of 0x200. */
++#define VECT_TAB_OFFSET         0x00000000U     /*!< Vector Table base offset field.
++                                                     This value must be a multiple of 0x200. */
++#else
++#define VECT_TAB_BASE_ADDRESS   FLASH_BASE      /*!< Vector Table base address field.
++                                                     This value must be a multiple of 0x200. */
++#define VECT_TAB_OFFSET         0x00000000U     /*!< Vector Table base offset field.
++                                                     This value must be a multiple of 0x200. */
++#endif /* VECT_TAB_SRAM */
++#endif /* USER_VECT_TAB_ADDRESS */
++/******************************************************************************/
++/**
++  * @}
++  */
++
++/** @addtogroup STM32G4xx_System_Private_Macros
++  * @{
++  */
++
++/**
++  * @}
++  */
++
++/** @addtogroup STM32G4xx_System_Private_Variables
++  * @{
++  */
++  /* The SystemCoreClock variable is updated in three ways:
++      1) by calling CMSIS function SystemCoreClockUpdate()
++      2) by calling HAL API function HAL_RCC_GetHCLKFreq()
++      3) each time HAL_RCC_ClockConfig() is called to configure the system clock frequency
++         Note: If you use this function to configure the system clock; then there
++               is no need to call the 2 first functions listed above, since SystemCoreClock
++               variable is updated automatically.
++  */
++  uint32_t SystemCoreClock = HSI_VALUE;
++
++  const uint8_t AHBPrescTable[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 2U, 3U, 4U, 6U, 7U, 8U, 9U};
++  const uint8_t APBPrescTable[8] =  {0U, 0U, 0U, 0U, 1U, 2U, 3U, 4U};
++
++/**
++  * @}
++  */
++
++/** @addtogroup STM32G4xx_System_Private_FunctionPrototypes
++  * @{
++  */
++
++/**
++  * @}
++  */
++
++/** @addtogroup STM32G4xx_System_Private_Functions
++  * @{
++  */
++
++/**
++  * @brief  Setup the microcontroller system.
++  * @param  None
++  * @retval None
++  */
++
++void SystemInit(void)
++{
++  /* FPU settings ------------------------------------------------------------*/
++  #if (__FPU_PRESENT == 1) && (__FPU_USED == 1)
++    SCB->CPACR |= ((3UL << (10*2))|(3UL << (11*2)));  /* set CP10 and CP11 Full Access */
++  #endif
++
++  /* Configure the Vector Table location add offset address ------------------*/
++#if defined(USER_VECT_TAB_ADDRESS)
++  SCB->VTOR = VECT_TAB_BASE_ADDRESS | VECT_TAB_OFFSET; /* Vector Table Relocation in Internal SRAM */
++#endif /* USER_VECT_TAB_ADDRESS */
++}
++
++/**
++  * @brief  Update SystemCoreClock variable according to Clock Register Values.
++  *         The SystemCoreClock variable contains the core clock (HCLK), it can
++  *         be used by the user application to setup the SysTick timer or configure
++  *         other parameters.
++  *
++  * @note   Each time the core clock (HCLK) changes, this function must be called
++  *         to update SystemCoreClock variable value. Otherwise, any configuration
++  *         based on this variable will be incorrect.
++  *
++  * @note   - The system frequency computed by this function is not the real
++  *           frequency in the chip. It is calculated based on the predefined
++  *           constant and the selected clock source:
++  *
++  *           - If SYSCLK source is HSI, SystemCoreClock will contain the HSI_VALUE(**)
++  *
++  *           - If SYSCLK source is HSE, SystemCoreClock will contain the HSE_VALUE(***)
++  *
++  *           - If SYSCLK source is PLL, SystemCoreClock will contain the HSE_VALUE(***)
++  *             or HSI_VALUE(*) multiplied/divided by the PLL factors.
++  *
++  *         (**) HSI_VALUE is a constant defined in stm32g4xx_hal.h file (default value
++  *              16 MHz) but the real value may vary depending on the variations
++  *              in voltage and temperature.
++  *
++  *         (***) HSE_VALUE is a constant defined in stm32g4xx_hal.h file (default value
++  *              24 MHz), user has to ensure that HSE_VALUE is same as the real
++  *              frequency of the crystal used. Otherwise, this function may
++  *              have wrong result.
++  *
++  *         - The result of this function could be not correct when using fractional
++  *           value for HSE crystal.
++  *
++  * @param  None
++  * @retval None
++  */
++void SystemCoreClockUpdate(void)
++{
++  uint32_t tmp, pllvco, pllr, pllsource, pllm;
++
++  /* Get SYSCLK source -------------------------------------------------------*/
++  switch (RCC->CFGR & RCC_CFGR_SWS)
++  {
++    case 0x04:  /* HSI used as system clock source */
++      SystemCoreClock = HSI_VALUE;
++      break;
++
++    case 0x08:  /* HSE used as system clock source */
++      SystemCoreClock = HSE_VALUE;
++      break;
++
++    case 0x0C:  /* PLL used as system clock  source */
++      /* PLL_VCO = (HSE_VALUE or HSI_VALUE / PLLM) * PLLN
++         SYSCLK = PLL_VCO / PLLR
++         */
++      pllsource = (RCC->PLLCFGR & RCC_PLLCFGR_PLLSRC);
++      pllm = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLM) >> 4) + 1U ;
++      if (pllsource == 0x02UL) /* HSI used as PLL clock source */
++      {
++        pllvco = (HSI_VALUE / pllm);
++      }
++      else                   /* HSE used as PLL clock source */
++      {
++        pllvco = (HSE_VALUE / pllm);
++      }
++      pllvco = pllvco * ((RCC->PLLCFGR & RCC_PLLCFGR_PLLN) >> 8);
++      pllr = (((RCC->PLLCFGR & RCC_PLLCFGR_PLLR) >> 25) + 1U) * 2U;
++      SystemCoreClock = pllvco/pllr;
++      break;
++
++    default:
++      break;
++  }
++  /* Compute HCLK clock frequency --------------------------------------------*/
++  /* Get HCLK prescaler */
++  tmp = AHBPrescTable[((RCC->CFGR & RCC_CFGR_HPRE) >> 4)];
++  /* HCLK clock frequency */
++  SystemCoreClock >>= tmp;
++}
++
++
++/**
++  * @}
++  */
++
++/**
++  * @}
++  */
++
++/**
++  * @}
++  */
++
++
+--- /dev/null
++++ b/Inc/i2c_hal.h
+@@ -0,0 +1,15 @@
++#ifndef __I2C_HAL_H
++#define __I2C_HAL_H
++
++#include "stm32g4xx_hal.h"
++
++void I2CStart(void);
++void I2CStop(void);
++unsigned char I2CWaitAck(void);
++void I2CSendAck(void);
++void I2CSendNotAck(void);
++void I2CSendByte(unsigned char cSendByte);
++unsigned char I2CReceiveByte(void);
++void I2CInit(void);
++
++#endif
+--- /dev/null
++++ b/Inc/lcd.h
+@@ -0,0 +1,217 @@
++/*
++  程序说明: CT117E嵌入式竞赛板LCD驱动程序
++  软件环境: Keil uVision 4.10
++  硬件环境: CT117E嵌入式竞赛板
++  日    期: 2011-8-9
++*/
++/* Define to prevent recursive inclusion -------------------------------------*/
++#ifndef __LCD_H
++#define __LCD_H
++
++/* Includes ------------------------------------------------------------------*/
++#include "main.h"
++/* Exported types ------------------------------------------------------------*/
++/* Exported constants --------------------------------------------------------*/
++/* LCD Registers */
++#define R0             0x00
++#define R1             0x01
++#define R2             0x02
++#define R3             0x03
++#define R4             0x04
++#define R5             0x05
++#define R6             0x06
++#define R7             0x07
++#define R8             0x08
++#define R9             0x09
++#define R10            0x0A
++#define R12            0x0C
++#define R13            0x0D
++#define R14            0x0E
++#define R15            0x0F
++#define R16            0x10
++#define R17            0x11
++#define R18            0x12
++#define R19            0x13
++#define R20            0x14
++#define R21            0x15
++#define R22            0x16
++#define R23            0x17
++#define R24            0x18
++#define R25            0x19
++#define R26            0x1A
++#define R27            0x1B
++#define R28            0x1C
++#define R29            0x1D
++#define R30            0x1E
++#define R31            0x1F
++#define R32            0x20
++#define R33            0x21
++#define R34            0x22
++#define R36            0x24
++#define R37            0x25
++#define R40            0x28
++#define R41            0x29
++#define R43            0x2B
++#define R45            0x2D
++#define R48            0x30
++#define R49            0x31
++#define R50            0x32
++#define R51            0x33
++#define R52            0x34
++#define R53            0x35
++#define R54            0x36
++#define R55            0x37
++#define R56            0x38
++#define R57            0x39
++#define R59            0x3B
++#define R60            0x3C
++#define R61            0x3D
++#define R62            0x3E
++#define R63            0x3F
++#define R64            0x40
++#define R65            0x41
++#define R66            0x42
++#define R67            0x43
++#define R68            0x44
++#define R69            0x45
++#define R70            0x46
++#define R71            0x47
++#define R72            0x48
++#define R73            0x49
++#define R74            0x4A
++#define R75            0x4B
++#define R76            0x4C
++#define R77            0x4D
++#define R78            0x4E
++#define R79            0x4F
++#define R80            0x50
++#define R81            0x51
++#define R82            0x52
++#define R83            0x53
++#define R96            0x60
++#define R97            0x61
++#define R106           0x6A
++#define R118           0x76
++#define R128           0x80
++#define R129           0x81
++#define R130           0x82
++#define R131           0x83
++#define R132           0x84
++#define R133           0x85
++#define R134           0x86
++#define R135           0x87
++#define R136           0x88
++#define R137           0x89
++#define R139           0x8B
++#define R140           0x8C
++#define R141           0x8D
++#define R143           0x8F
++#define R144           0x90
++#define R145           0x91
++#define R146           0x92
++#define R147           0x93
++#define R148           0x94
++#define R149           0x95
++#define R150           0x96
++#define R151           0x97
++#define R152           0x98
++#define R153           0x99
++#define R154           0x9A
++#define R157           0x9D
++#define R192           0xC0
++#define R193           0xC1
++#define R227           0xE3
++#define R229           0xE5
++#define R231           0xE7
++#define R239           0xEF
++
++/* LCD Control pins */
++//#define CtrlPin_NCS    GPIO_Pin_9   /* PB.9 */
++//#define CtrlPin_RS     GPIO_Pin_8   /* PB.8 */
++//#define CtrlPin_NWR    GPIO_Pin_5  /* Pb.5 */
++//#define CtrlPin_NRD    GPIO_Pin_10  /* Pb.10 */
++
++/* LCD color */
++#define White          0xFFFF
++#define Black          0x0000
++#define Grey           0xF7DE
++#define Blue           0x001F
++#define Blue2          0x051F
++#define Red            0xF800
++#define Magenta        0xF81F
++#define Green          0x07E0
++#define Cyan           0x7FFF
++#define Yellow         0xFFE0
++
++#define Line0          0
++#define Line1          24
++#define Line2          48
++#define Line3          72
++#define Line4          96
++#define Line5          120
++#define Line6          144
++#define Line7          168
++#define Line8          192
++#define Line9          216
++
++#define Horizontal     0x00
++#define Vertical       0x01
++
++
++/* Exported macro ------------------------------------------------------------*/
++/* Exported functions ------------------------------------------------------- */
++/*----- High layer function -----*/
++typedef int32_t  s32;
++typedef int16_t s16;
++typedef int8_t  s8;
++typedef __IO uint32_t  vu32;
++typedef __IO uint16_t vu16;
++typedef __IO uint8_t  vu8;
++typedef uint32_t  u32;
++typedef uint16_t u16;
++typedef uint8_t  u8;
++typedef const uint32_t uc32;  /*!< Read Only */
++typedef const uint16_t uc16;  /*!< Read Only */
++typedef const uint8_t uc8;   /*!< Read Only */
++
++
++
++void LCD_Init(void);
++void LCD_SetTextColor(vu16 Color);
++void LCD_SetBackColor(vu16 Color);
++void LCD_ClearLine(u8 Line);
++void LCD_Clear(u16 Color);
++void LCD_SetCursor(u8 Xpos, u16 Ypos);
++void LCD_DrawChar(u8 Xpos, u16 Ypos, uc16 *c);
++void LCD_DisplayChar(u8 Line, u16 Column, u8 Ascii);
++void LCD_DisplayStringLine(u8 Line, u8 *ptr);
++void LCD_SetDisplayWindow(u8 Xpos, u16 Ypos, u8 Height, u16 Width);
++void LCD_WindowModeDisable(void);
++void LCD_DrawLine(u8 Xpos, u16 Ypos, u16 Length, u8 Direction);
++void LCD_DrawRect(u8 Xpos, u16 Ypos, u8 Height, u16 Width);
++void LCD_DrawCircle(u8 Xpos, u16 Ypos, u16 Radius);
++void LCD_DrawMonoPict(uc32 *Pict);
++void LCD_WriteBMP(u32 BmpAddress);
++void LCD_DrawBMP(u32 BmpAddress);
++void LCD_DrawPicture(const u8 *picture);
++
++/*----- Medium layer function -----*/
++void LCD_WriteReg(u8 LCD_Reg, u16 LCD_RegValue);
++u16 LCD_ReadReg(u8 LCD_Reg);
++void LCD_WriteRAM_Prepare(void);
++void LCD_WriteRAM(u16 RGB_Code);
++u16 LCD_ReadRAM(void);
++void LCD_PowerOn(void);
++void LCD_DisplayOn(void);
++void LCD_DisplayOff(void);
++
++/*----- Low layer function -----*/
++void LCD_CtrlLinesConfig(void);
++
++void LCD_BusIn(void);
++void LCD_BusOut(void);
++
++
++#endif /* __LCD_H */
++
++/******************* (C) COPYRIGHT 2008 STMicroelectronics *****END OF FILE****/
+--- /dev/null
++++ b/Inc/mpu6050_soft.h
+@@ -0,0 +1,26 @@
++#ifndef __MPU6050_SOFT_H
++#define __MPU6050_SOFT_H
++
++#include <stdint.h>
++
++typedef struct
++{
++    int16_t Accel_X_RAW;
++    int16_t Accel_Y_RAW;
++    int16_t Accel_Z_RAW;
++    double Ax;
++    double Ay;
++    double Az;
++
++    int16_t Gyro_X_RAW;
++    int16_t Gyro_Y_RAW;
++    int16_t Gyro_Z_RAW;
++    double Gx;
++    double Gy;
++    double Gz;
++} MPU6050_t;
++
++uint8_t MPU6050_Init_Soft(void);
++void MPU6050_Read_All_Soft(MPU6050_t *data);
++
++#endif
+--- /dev/null
++++ b/Src/i2c_hal.c
+@@ -0,0 +1,200 @@
++#include "i2c_hal.h"
++
++#define DELAY_TIME  50  // 增加延时
++
++// SDA 输入模式
++void SDA_Input_Mode(void)
++{
++    GPIO_InitTypeDef GPIO_InitStructure = {0};
++    GPIO_InitStructure.Pin = GPIO_PIN_1;
++    GPIO_InitStructure.Mode = GPIO_MODE_INPUT;
++    GPIO_InitStructure.Pull = GPIO_PULLUP;
++    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
++}
++
++// SDA 输出模式
++void SDA_Output_Mode(void)
++{
++    GPIO_InitTypeDef GPIO_InitStructure = {0};
++    GPIO_InitStructure.Pin = GPIO_PIN_1;
++    GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏
++    GPIO_InitStructure.Pull = GPIO_PULLUP;
++    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
++}
++
++// SDA 输出
++void SDA_Output(uint16_t val)
++{
++    if (val)
++        GPIOA->BSRR = GPIO_PIN_1;
++    else
++        GPIOA->BRR = GPIO_PIN_1;
++}
++
++// SCL 输出
++void SCL_Output(uint16_t val)
++{
++    if (val)
++        GPIOA->BSRR = GPIO_PIN_0;
++    else
++        GPIOA->BRR = GPIO_PIN_0;
++}
++
++// SDA 读取
++uint8_t SDA_Input(void)
++{
++    return (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_SET) ? 1 : 0;
++}
++
++// 延时
++static void delay1(unsigned int n)
++{
++    uint32_t i;
++    for (i = 0; i < n; ++i);
++}
++
++// 启动信号
++void I2CStart(void)
++{
++    SDA_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SDA_Output(0);      // SCL高时SDA下降 = 启动
++    delay1(DELAY_TIME);
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 停止信号
++void I2CStop(void)
++{
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output(0);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SDA_Output(1);      // SCL高时SDA上升 = 停止
++    delay1(DELAY_TIME);
++}
++
++// 等待 ACK
++unsigned char I2CWaitAck(void)
++{
++    unsigned short cErrTime = 50;  // 增加超时
++    
++    SDA_Input_Mode();
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    
++    while(SDA_Input())
++    {
++        cErrTime--;
++        delay1(DELAY_TIME);
++        if (cErrTime == 0)
++        {
++            SDA_Output_Mode();
++            I2CStop();
++            return ERROR;
++        }
++    }
++    
++    SCL_Output(0);
++    SDA_Output_Mode();
++    delay1(DELAY_TIME);
++    return SUCCESS;
++}
++
++// 发送 ACK
++void I2CSendAck(void)
++{
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output(0);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 发送 NACK
++void I2CSendNotAck(void)
++{
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(1);
++    delay1(DELAY_TIME);
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 发送一个字节
++void I2CSendByte(unsigned char cSendByte)
++{
++    unsigned char i = 8;
++    
++    while (i--)
++    {
++        SCL_Output(0);
++        delay1(DELAY_TIME);
++        SDA_Output(cSendByte & 0x80);
++        delay1(DELAY_TIME);
++        cSendByte <<= 1;
++        SCL_Output(1);
++        delay1(DELAY_TIME);
++    }
++    
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++}
++
++// 接收一个字节
++unsigned char I2CReceiveByte(void)
++{
++    unsigned char i = 8;
++    unsigned char cR_Byte = 0;
++    
++    SDA_Input_Mode();
++    delay1(DELAY_TIME);
++    
++    while (i--)
++    {
++        cR_Byte <<= 1;
++        SCL_Output(0);
++        delay1(DELAY_TIME);
++        SCL_Output(1);
++        delay1(DELAY_TIME);
++        if(SDA_Input())
++            cR_Byte |= 0x01;
++    }
++    
++    SCL_Output(0);
++    delay1(DELAY_TIME);
++    SDA_Output_Mode();
++    
++    return cR_Byte;
++}
++
++// 初始化
++void I2CInit(void)
++{
++    GPIO_InitTypeDef GPIO_InitStructure = {0};
++    
++    GPIO_InitStructure.Pin = GPIO_PIN_1 | GPIO_PIN_0;
++    GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_OD;  // 开漏输出
++    GPIO_InitStructure.Pull = GPIO_PULLUP;
++    GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
++    
++    // 初始状态：SCL和SDA都拉高
++    SCL_Output(1);
++    SDA_Output(1);
++    delay1(DELAY_TIME);
++}
+--- /dev/null
++++ b/Src/lcd.c
+@@ -0,0 +1,816 @@
++/*
++  ����˵��: CT117EǶ��ʽ������LCD��������
++  ��������: Keil uVision 4.10
++  Ӳ������: CT117EǶ��ʽ������
++  ��    ��: 2011-8-9
++*/
++#include "lcd.h"
++#include "fonts.h"
++//#include "systick.h"
++static  vu16 TextColor = 0x0000, BackColor = 0xFFFF;
++vu16 dummy;
++
++/*******************************************************************************
++* Function Name  : Delay_LCD
++* Description    : Inserts a delay time.
++* Input          : nCount: specifies the delay time length.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void Delay_LCD(u16 n)
++{
++    u16 i, j;
++    for (i = 0; i < n; ++i)
++        for(j = 0; j < 3000; ++j);
++}
++
++/*
++	uC8230��Һ���������Ĵ�������
++*/
++void REG_8230_Init(void)
++{
++    LCD_WriteReg(0x0000, 0x0001);
++    Delay_LCD(1000);
++    LCD_WriteReg(0x0001, 0x0000);
++    LCD_WriteReg(0x0010, 0x1790);
++    LCD_WriteReg(0x0060, 0x2700);
++    LCD_WriteReg(0x0061, 0x0001);
++    LCD_WriteReg(0x0046, 0x0002);
++    LCD_WriteReg(0x0013, 0x8010);
++    LCD_WriteReg(0x0012, 0x80fe);
++    LCD_WriteReg(0x0002, 0x0500);
++    LCD_WriteReg(0x0003, 0x1030);
++
++    LCD_WriteReg(0x0030, 0x0303);
++    LCD_WriteReg(0x0031, 0x0303);
++    LCD_WriteReg(0x0032, 0x0303);
++    LCD_WriteReg(0x0033, 0x0300);
++    LCD_WriteReg(0x0034, 0x0003);
++    LCD_WriteReg(0x0035, 0x0303);
++    LCD_WriteReg(0x0036, 0x0014);
++    LCD_WriteReg(0x0037, 0x0303);
++    LCD_WriteReg(0x0038, 0x0303);
++    LCD_WriteReg(0x0039, 0x0303);
++    LCD_WriteReg(0x003a, 0x0300);
++    LCD_WriteReg(0x003b, 0x0003);
++    LCD_WriteReg(0x003c, 0x0303);
++    LCD_WriteReg(0x003d, 0x1400);
++
++    LCD_WriteReg(0x0092, 0x0200);
++    LCD_WriteReg(0x0093, 0x0303);
++    LCD_WriteReg(0x0090, 0x080d);
++    LCD_WriteReg(0x0003, 0x1018);
++    LCD_WriteReg(0x0007, 0x0173);
++}
++
++void REG_932X_Init(void)
++{
++    LCD_WriteReg(R227, 0x3008);   // Set internal timing
++    LCD_WriteReg(R231, 0x0012); // Set internal timing
++    LCD_WriteReg(R239, 0x1231);   // Set internal timing
++    LCD_WriteReg(R1, 0x0000);   // set SS and SM bit		  //0x0100
++    LCD_WriteReg(R2, 0x0700);   // set 1 line inversion
++    LCD_WriteReg(R3, 0x1030);     // set GRAM write direction and BGR=1.
++    LCD_WriteReg(R4, 0x0000);     // Resize register
++    LCD_WriteReg(R8, 0x0207);     // set the back porch and front porch
++    LCD_WriteReg(R9, 0x0000);     // set non-display area refresh cycle ISC[3:0]
++    LCD_WriteReg(R10, 0x0000);    // FMARK function
++    LCD_WriteReg(R12, 0x0000);  // RGB interface setting
++    LCD_WriteReg(R13, 0x0000);    // Frame marker Position
++    LCD_WriteReg(R15, 0x0000);  // RGB interface polarity
++    /**************Power On sequence ****************/
++    LCD_WriteReg(R16, 0x0000);    // SAP, BT[3:0], AP, DSTB, SLP, STB
++    LCD_WriteReg(R17, 0x0007);    // DC1[2:0], DC0[2:0], VC[2:0]
++    LCD_WriteReg(R18, 0x0000);  // VREG1OUT voltage
++    LCD_WriteReg(R19, 0x0000);    // VDV[4:0] for VCOM amplitude
++    //	Delay_Ms(200);                    // Delay 200 MS , Dis-charge capacitor power voltage
++    HAL_Delay(200);
++    LCD_WriteReg(R16, 0x1690);    // SAP, BT[3:0], AP, DSTB, SLP, STB
++    LCD_WriteReg(R17, 0x0227);  // R11H=0x0221 at VCI=3.3V, DC1[2:0], DC0[2:0], VC[2:0]
++    //	Delay_Ms(50);      // Delay 50ms
++    HAL_Delay(50);
++    LCD_WriteReg(R18, 0x001D);  // External reference voltage= Vci;
++    //	Delay_Ms(50);      // Delay 50ms
++    HAL_Delay(50);
++    LCD_WriteReg(R19, 0x0800);  // R13H=1D00 when R12H=009D;VDV[4:0] for VCOM amplitude
++    LCD_WriteReg(R41, 0x0014);  // R29H=0013 when R12H=009D;VCM[5:0] for VCOMH
++    LCD_WriteReg(R43, 0x000B);    // Frame Rate = 96Hz
++    //	Delay_Ms(50);      // Delay 50ms
++    HAL_Delay(50);
++    LCD_WriteReg(R32, 0x0000);  // GRAM horizontal Address
++    LCD_WriteReg(R33, 0x0000);  // GRAM Vertical Address
++    /* ----------- Adjust the Gamma Curve ---------- */
++    LCD_WriteReg(R48, 0x0007);
++    LCD_WriteReg(R49, 0x0707);
++    LCD_WriteReg(R50, 0x0006);
++    LCD_WriteReg(R53, 0x0704);
++    LCD_WriteReg(R54, 0x1F04);
++    LCD_WriteReg(R55, 0x0004);
++    LCD_WriteReg(R56, 0x0000);
++    LCD_WriteReg(R57, 0x0706);
++    LCD_WriteReg(R60, 0x0701);
++    LCD_WriteReg(R61, 0x000F);
++    /* ------------------ Set GRAM area --------------- */
++    LCD_WriteReg(R80, 0x0000);    // Horizontal GRAM Start Address
++    LCD_WriteReg(R81, 0x00EF);    // Horizontal GRAM End Address
++    LCD_WriteReg(R82, 0x0000);  // Vertical GRAM Start Address
++    LCD_WriteReg(R83, 0x013F);  // Vertical GRAM Start Address
++    LCD_WriteReg(R96, 0x2700);  // Gate Scan Line		  0xA700
++    LCD_WriteReg(R97, 0x0001);  // NDL,VLE, REV
++    LCD_WriteReg(R106, 0x0000); // set scrolling line
++    /* -------------- Partial Display Control --------- */
++    LCD_WriteReg(R128, 0x0000);
++    LCD_WriteReg(R129, 0x0000);
++    LCD_WriteReg(R130, 0x0000);
++    LCD_WriteReg(R131, 0x0000);
++    LCD_WriteReg(R132, 0x0000);
++    LCD_WriteReg(R133, 0x0000);
++    /* -------------- Panel Control ------------------- */
++    LCD_WriteReg(R144, 0x0010);
++    LCD_WriteReg(R146, 0x0000);
++    LCD_WriteReg(R147, 0x0003);
++    LCD_WriteReg(R149, 0x0110);
++    LCD_WriteReg(R151, 0x0000);
++    LCD_WriteReg(R152, 0x0000);
++    /* Set GRAM write direction and BGR = 1 */
++    /* I/D=01 (Horizontal : increment, Vertical : decrement) */
++    /* AM=1 (address is updated in vertical writing direction) */
++    LCD_WriteReg(R3, 0x01018);    //0x1018
++
++    LCD_WriteReg(R7, 0x0173);   // 262K color and display ON
++}
++/*******************************************************************************
++* Function Name  : STM3210B_LCD_Init
++* Description    : Initializes the LCD.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_Init(void)
++{
++    LCD_CtrlLinesConfig();
++    dummy = LCD_ReadReg(0);
++
++    if(dummy == 0x8230)
++    {
++        REG_8230_Init();
++    }
++    else
++    {
++        REG_932X_Init();
++    }
++    dummy = LCD_ReadReg(0);
++
++}
++/*******************************************************************************
++* Function Name  : LCD_SetTextColor
++* Description    : Sets the Text color.
++* Input          : - Color: specifies the Text color code RGB(5-6-5).
++* Output         : - TextColor: Text color global variable used by LCD_DrawChar
++*                  and LCD_DrawPicture functions.
++* Return         : None
++*******************************************************************************/
++void LCD_SetTextColor(vu16 Color)
++{
++    TextColor = Color;
++}
++/*******************************************************************************
++* Function Name  : LCD_SetBackColor
++* Description    : Sets the Background color.
++* Input          : - Color: specifies the Background color code RGB(5-6-5).
++* Output         : - BackColor: Background color global variable used by
++*                  LCD_DrawChar and LCD_DrawPicture functions.
++* Return         : None
++*******************************************************************************/
++void LCD_SetBackColor(vu16 Color)
++{
++    BackColor = Color;
++}
++/*******************************************************************************
++* Function Name  : LCD_ClearLine
++* Description    : Clears the selected line.
++* Input          : - Line: the Line to be cleared.
++*                    This parameter can be one of the following values:
++*                       - Linex: where x can be 0..9
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_ClearLine(u8 Line)
++{
++    LCD_DisplayStringLine(Line, "                    ");
++}
++/*******************************************************************************
++* Function Name  : LCD_Clear
++* Description    : Clears the hole LCD.
++* Input          : Color: the color of the background.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_Clear(u16 Color)
++{
++    u32 index = 0;
++    LCD_SetCursor(0x00, 0x0000);
++    LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++    for(index = 0; index < 76800; index++)
++    {
++        LCD_WriteRAM(Color);
++    }
++}
++/*******************************************************************************
++* Function Name  : LCD_SetCursor
++* Description    : Sets the cursor position.
++* Input          : - Xpos: specifies the X position.
++*                  - Ypos: specifies the Y position.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_SetCursor(u8 Xpos, u16 Ypos)
++{
++    LCD_WriteReg(R32, Xpos);
++    LCD_WriteReg(R33, Ypos);
++}
++/*******************************************************************************
++* Function Name  : LCD_DrawChar
++* Description    : Draws a character on LCD.
++* Input          : - Xpos: the Line where to display the character shape.
++*                    This parameter can be one of the following values:
++*                       - Linex: where x can be 0..9
++*                  - Ypos: start column address.
++*                  - c: pointer to the character data.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DrawChar(u8 Xpos, u16 Ypos, uc16 *c)
++{
++    u32 index = 0, i = 0;
++    u8 Xaddress = 0;
++
++    Xaddress = Xpos;
++    LCD_SetCursor(Xaddress, Ypos);
++
++    for(index = 0; index < 24; index++)
++    {
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        for(i = 0; i < 16; i++)
++        {
++            if((c[index] & (1 << i)) == 0x00)
++            {
++                LCD_WriteRAM(BackColor);
++            }
++            else
++            {
++                LCD_WriteRAM(TextColor);
++            }
++        }
++        Xaddress++;
++        LCD_SetCursor(Xaddress, Ypos);
++    }
++}
++/*******************************************************************************
++* Function Name  : LCD_DisplayChar
++* Description    : Displays one character (16dots width, 24dots height).
++* Input          : - Line: the Line where to display the character shape .
++*                    This parameter can be one of the following values:
++*                       - Linex: where x can be 0..9
++*                  - Column: start column address.
++*                  - Ascii: character ascii code, must be between 0x20 and 0x7E.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DisplayChar(u8 Line, u16 Column, u8 Ascii)
++{
++    Ascii -= 32;
++    LCD_DrawChar(Line, Column, &ASCII_Table[Ascii * 24]);
++}
++/*******************************************************************************
++* Function Name  : LCD_DisplayStringLine
++* Description    : Displays a maximum of 20 char on the LCD.
++* Input          : - Line: the Line where to display the character shape .
++*                    This parameter can be one of the following values:
++*                       - Linex: where x can be 0..9
++*                  - *ptr: pointer to string to display on LCD.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DisplayStringLine(u8 Line, u8 *ptr)
++{
++    u32 i = 0;
++    u16 refcolumn = 319;//319;
++
++    while ((*ptr != 0) && (i < 20))	 //	20
++    {
++        LCD_DisplayChar(Line, refcolumn, *ptr);
++        refcolumn -= 16;
++        ptr++;
++        i++;
++    }
++}
++/*******************************************************************************
++* Function Name  : LCD_SetDisplayWindow
++* Description    : Sets a display window
++* Input          : - Xpos: specifies the X buttom left position.
++*                  - Ypos: specifies the Y buttom left position.
++*                  - Height: display window height.
++*                  - Width: display window width.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_SetDisplayWindow(u8 Xpos, u16 Ypos, u8 Height, u16 Width)
++{
++    if(Xpos >= Height)
++    {
++        LCD_WriteReg(R80, (Xpos - Height + 1));
++    }
++    else
++    {
++        LCD_WriteReg(R80, 0);
++    }
++    LCD_WriteReg(R81, Xpos);
++    if(Ypos >= Width)
++    {
++        LCD_WriteReg(R82, (Ypos - Width + 1));
++    }
++    else
++    {
++        LCD_WriteReg(R82, 0);
++    }
++    /* Vertical GRAM End Address */
++    LCD_WriteReg(R83, Ypos);
++    LCD_SetCursor(Xpos, Ypos);
++}
++/*******************************************************************************
++* Function Name  : LCD_WindowModeDisable
++* Description    : Disables LCD Window mode.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_WindowModeDisable(void)
++{
++    LCD_SetDisplayWindow(239, 0x13F, 240, 320);
++    LCD_WriteReg(R3, 0x1018);
++}
++/*******************************************************************************
++* Function Name  : LCD_DrawLine
++* Description    : Displays a line.
++* Input          : - Xpos: specifies the X position.
++*                  - Ypos: specifies the Y position.
++*                  - Length: line length.
++*                  - Direction: line direction.
++*                    This parameter can be one of the following values: Vertical
++*                    or Horizontal.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DrawLine(u8 Xpos, u16 Ypos, u16 Length, u8 Direction)
++{
++    u32 i = 0;
++
++    LCD_SetCursor(Xpos, Ypos);
++    if(Direction == Horizontal)
++    {
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        for(i = 0; i < Length; i++)
++        {
++            LCD_WriteRAM(TextColor);
++        }
++    }
++    else
++    {
++        for(i = 0; i < Length; i++)
++        {
++            LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++            LCD_WriteRAM(TextColor);
++            Xpos++;
++            LCD_SetCursor(Xpos, Ypos);
++        }
++    }
++}
++/*******************************************************************************
++* Function Name  : LCD_DrawRect
++* Description    : Displays a rectangle.
++* Input          : - Xpos: specifies the X position.
++*                  - Ypos: specifies the Y position.
++*                  - Height: display rectangle height.
++*                  - Width: display rectangle width.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DrawRect(u8 Xpos, u16 Ypos, u8 Height, u16 Width)
++{
++    LCD_DrawLine(Xpos, Ypos, Width, Horizontal);
++    LCD_DrawLine((Xpos + Height), Ypos, Width, Horizontal);
++
++    LCD_DrawLine(Xpos, Ypos, Height, Vertical);
++    LCD_DrawLine(Xpos, (Ypos - Width + 1), Height, Vertical);
++}
++/*******************************************************************************
++* Function Name  : LCD_DrawCircle
++* Description    : Displays a circle.
++* Input          : - Xpos: specifies the X position.
++*                  - Ypos: specifies the Y position.
++*                  - Height: display rectangle height.
++*                  - Width: display rectangle width.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DrawCircle(u8 Xpos, u16 Ypos, u16 Radius)
++{
++    s32  D;
++    u32  CurX;
++    u32  CurY;
++
++    D = 3 - (Radius << 1);
++    CurX = 0;
++    CurY = Radius;
++
++    while (CurX <= CurY)
++    {
++        LCD_SetCursor(Xpos + CurX, Ypos + CurY);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos + CurX, Ypos - CurY);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos - CurX, Ypos + CurY);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos - CurX, Ypos - CurY);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos + CurY, Ypos + CurX);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos + CurY, Ypos - CurX);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos - CurY, Ypos + CurX);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        LCD_SetCursor(Xpos - CurY, Ypos - CurX);
++        LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++        LCD_WriteRAM(TextColor);
++
++        if (D < 0)
++        {
++            D += (CurX << 2) + 6;
++        }
++        else
++        {
++            D += ((CurX - CurY) << 2) + 10;
++            CurY--;
++        }
++        CurX++;
++    }
++}
++/*******************************************************************************
++* Function Name  : LCD_DrawMonoPict
++* Description    : Displays a monocolor picture.
++* Input          : - Pict: pointer to the picture array.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DrawMonoPict(uc32 *Pict)
++{
++    u32 index = 0, i = 0;
++
++    LCD_SetCursor(0, 319);
++
++    LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++    for(index = 0; index < 2400; index++)
++    {
++        for(i = 0; i < 32; i++)
++        {
++            if((Pict[index] & (1 << i)) == 0x00)
++            {
++                LCD_WriteRAM(BackColor);
++            }
++            else
++            {
++                LCD_WriteRAM(TextColor);
++            }
++        }
++    }
++}
++/*******************************************************************************
++* Function Name  : LCD_WriteBMP
++* Description    : Displays a bitmap picture loaded in the internal Flash.
++* Input          : - BmpAddress: Bmp picture address in the internal Flash.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_WriteBMP(u32 BmpAddress)
++{
++    u32 index = 0, size = 0;
++
++    size = *(vu16 *) (BmpAddress + 2);
++    size |= (*(vu16 *) (BmpAddress + 4)) << 16;
++
++    index = *(vu16 *) (BmpAddress + 10);
++    index |= (*(vu16 *) (BmpAddress + 12)) << 16;
++    size = (size - index) / 2;
++    BmpAddress += index;
++
++    LCD_WriteReg(R3, 0x1008);
++    LCD_WriteRAM_Prepare();
++    for(index = 0; index < size; index++)
++    {
++        LCD_WriteRAM(*(vu16 *)BmpAddress);
++        BmpAddress += 2;
++    }
++    LCD_WriteReg(R3, 0x1018);
++}
++/*******************************************************************************
++* Function Name  : LCD_WriteReg
++* Description    : Writes to the selected LCD register.
++* Input          : - LCD_Reg: address of the selected register.
++*                  - LCD_RegValue: value to write to the selected register.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_WriteReg(u8 LCD_Reg, u16 LCD_RegValue)
++{
++    GPIOB->BRR  |= GPIO_PIN_9;
++    GPIOB->BRR  |= GPIO_PIN_8;
++    GPIOB->BSRR |= GPIO_PIN_5;
++
++    GPIOC->ODR = LCD_Reg;
++    GPIOB->BRR  |= GPIO_PIN_5;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |= GPIO_PIN_5;
++    GPIOB->BSRR |= GPIO_PIN_8;
++
++    GPIOC->ODR = LCD_RegValue;
++    GPIOB->BRR  |= GPIO_PIN_5;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |= GPIO_PIN_5;
++    GPIOB->BSRR |= GPIO_PIN_8;
++}
++/*******************************************************************************
++* Function Name  : LCD_ReadReg
++* Description    : Reads the selected LCD Register.
++* Input          : None
++* Output         : None
++* Return         : LCD Register Value.
++*******************************************************************************/
++u16 LCD_ReadReg(u8 LCD_Reg)
++{
++    u16 temp;
++
++    GPIOB->BRR |= GPIO_PIN_9;
++    GPIOB->BRR |= GPIO_PIN_8;
++    GPIOB->BSRR |= GPIO_PIN_5;
++
++    GPIOC->ODR = LCD_Reg;
++    GPIOB->BRR |= GPIO_PIN_5;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |= GPIO_PIN_5;
++    GPIOB->BSRR |= GPIO_PIN_8;
++
++    LCD_BusIn();
++    GPIOA->BRR |= GPIO_PIN_8;
++    __nop();
++    __nop();
++    __nop();
++    temp = GPIOC->IDR;
++    GPIOA->BSRR |= GPIO_PIN_8;
++
++    LCD_BusOut();
++    GPIOB->BSRR |= GPIO_PIN_9;
++
++    return temp;
++}
++/*******************************************************************************
++* Function Name  : LCD_WriteRAM_Prepare
++* Description    : Prepare to write to the LCD RAM.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_WriteRAM_Prepare(void)
++{
++    GPIOB->BRR  |=  GPIO_PIN_9;
++    GPIOB->BRR  |=  GPIO_PIN_8;
++    GPIOB->BSRR |=  GPIO_PIN_5;
++
++    GPIOC->ODR = R34;
++    GPIOB->BRR  |=  GPIO_PIN_5;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |=  GPIO_PIN_5;
++    GPIOB->BSRR |=  GPIO_PIN_8;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |=  GPIO_PIN_9;
++}
++/*******************************************************************************
++* Function Name  : LCD_WriteRAM
++* Description    : Writes to the LCD RAM.
++* Input          : - RGB_Code: the pixel color in RGB mode (5-6-5).
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_WriteRAM(u16 RGB_Code)
++{
++    GPIOB->BRR  |=  GPIO_PIN_9;
++    GPIOB->BSRR |=  GPIO_PIN_8;
++    GPIOB->BSRR |=  GPIO_PIN_5;
++
++    GPIOC->ODR = RGB_Code;
++    GPIOB->BRR  |=  GPIO_PIN_5;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |=  GPIO_PIN_5;
++    GPIOB->BSRR |=  GPIO_PIN_8;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |=  GPIO_PIN_9;
++}
++/*******************************************************************************
++* Function Name  : LCD_ReadRAM
++* Description    : Reads the LCD RAM.
++* Input          : None
++* Output         : None
++* Return         : LCD RAM Value.
++*******************************************************************************/
++u16 LCD_ReadRAM(void)
++{
++    u16 temp;
++
++    GPIOB->BRR  |=  GPIO_PIN_9;
++    GPIOB->BRR  |=  GPIO_PIN_8;
++    GPIOB->BSRR |=  GPIO_PIN_5;
++
++    GPIOC->ODR = R34;
++    GPIOB->BRR  |=  GPIO_PIN_5;
++    __nop();
++    __nop();
++    __nop();
++    GPIOB->BSRR |=  GPIO_PIN_5;
++    GPIOB->BSRR |=  GPIO_PIN_8;
++
++    LCD_BusIn();
++    GPIOA->BRR |=  GPIO_PIN_8;
++    __nop();
++    __nop();
++    __nop();
++    temp = GPIOC->IDR;
++    GPIOA->BSRR |=  GPIO_PIN_8;
++
++    LCD_BusOut();
++    GPIOB->BSRR |=  GPIO_PIN_9;
++
++    return temp;
++}
++/*******************************************************************************
++* Function Name  : LCD_PowerOn
++* Description    : Power on the LCD.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_PowerOn(void)
++{
++    LCD_WriteReg(R16, 0x0000);
++    LCD_WriteReg(R17, 0x0000);
++    LCD_WriteReg(R18, 0x0000);
++    LCD_WriteReg(R19, 0x0000);
++    Delay_LCD(20);
++    LCD_WriteReg(R16, 0x17B0);
++    LCD_WriteReg(R17, 0x0137);
++    Delay_LCD(5);
++    LCD_WriteReg(R18, 0x0139);
++    Delay_LCD(5);
++    LCD_WriteReg(R19, 0x1d00);
++    LCD_WriteReg(R41, 0x0013);
++    Delay_LCD(5);
++    LCD_WriteReg(R7, 0x0173);
++}
++/*******************************************************************************
++* Function Name  : LCD_DisplayOn
++* Description    : Enables the Display.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DisplayOn(void)
++{
++    LCD_WriteReg(R7, 0x0173);
++}
++/*******************************************************************************
++* Function Name  : LCD_DisplayOff
++* Description    : Disables the Display.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DisplayOff(void)
++{
++    LCD_WriteReg(R7, 0x0);
++}
++/*******************************************************************************
++* Function Name  : LCD_CtrlLinesConfig
++* Description    : Configures LCD Control lines.
++                   Push-Pull mode.
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_CtrlLinesConfig(void)
++{
++    GPIO_InitTypeDef GPIO_InitStruct = {0};
++
++    __HAL_RCC_GPIOC_CLK_ENABLE();
++    __HAL_RCC_GPIOA_CLK_ENABLE();
++    __HAL_RCC_GPIOB_CLK_ENABLE();
++
++    GPIO_InitStruct.Pin = GPIO_PIN_5 | GPIO_PIN_8 | GPIO_PIN_9;
++    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
++    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
++    GPIO_InitStruct.Pull = GPIO_NOPULL;
++    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
++
++    GPIO_InitStruct.Pin =  GPIO_PIN_8 ;
++    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
++    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
++    GPIO_InitStruct.Pull = GPIO_NOPULL;
++    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
++
++    LCD_BusOut();
++
++    GPIOA->BSRR |= 0x0100;
++    GPIOB->BSRR |= 0x0220;
++}
++
++/*******************************************************************************
++* Function Name  : LCD_BusIn
++* Description    : Configures the Parallel interface for LCD(PortC)
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_BusIn(void)
++{
++    GPIO_InitTypeDef GPIO_InitStruct = {0};
++
++    GPIO_InitStruct.Pin = GPIO_PIN_All;
++    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
++    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
++    GPIO_InitStruct.Pull = GPIO_NOPULL;
++    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
++}
++
++/*******************************************************************************
++* Function Name  : LCD_BusOut
++* Description    : Configures the Parallel interface for LCD(PortC)
++* Input          : None
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_BusOut(void)
++{
++    GPIO_InitTypeDef GPIO_InitStruct = {0};
++
++    GPIO_InitStruct.Pin = GPIO_PIN_All;
++    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
++    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
++    GPIO_InitStruct.Pull = GPIO_NOPULL;
++    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
++}
++
++/*******************************************************************************
++* Function Name  : LCD_DrawPicture
++* Description    : Displays a 16 color picture.
++* Input          : - picture: pointer to the picture array.
++* Output         : None
++* Return         : None
++*******************************************************************************/
++void LCD_DrawPicture(const u8 *picture)
++{
++    int index;
++    LCD_SetCursor(0x00, 0x0000);
++
++    LCD_WriteRAM_Prepare(); /* Prepare to write GRAM */
++
++    for(index = 0; index < 76800; index++)
++    {
++        LCD_WriteRAM(picture[2 * index + 1] << 8 | picture[2 * index]);
++    }
++}
+--- /dev/null
++++ b/Src/mpu6050_soft.c
+@@ -0,0 +1,109 @@
++#include "mpu6050_soft.h"
++#include "i2c_hal.h"
++
++#define MPU6050_ADDR  0xD0
++#define WHO_AM_I_REG  0x75
++#define PWR_MGMT_1_REG 0x6B
++#define SMPLRT_DIV_REG 0x19
++#define ACCEL_CONFIG_REG 0x1C
++#define GYRO_CONFIG_REG 0x1B
++#define ACCEL_XOUT_H_REG 0x3B
++
++// 写一个字节
++void MPU6050_WriteByte(uint8_t reg, uint8_t data)
++{
++    I2CStart();
++    I2CSendByte(MPU6050_ADDR);
++    I2CWaitAck();
++    I2CSendByte(reg);
++    I2CWaitAck();
++    I2CSendByte(data);
++    I2CWaitAck();
++    I2CStop();
++}
++
++// 读一个字节
++uint8_t MPU6050_ReadByte(uint8_t reg)
++{
++    uint8_t data;
++    I2CStart();
++    I2CSendByte(MPU6050_ADDR);
++    I2CWaitAck();
++    I2CSendByte(reg);
++    I2CWaitAck();
++    
++    I2CStart();
++    I2CSendByte(MPU6050_ADDR | 0x01);
++    I2CWaitAck();
++    data = I2CReceiveByte();
++    I2CSendNotAck();
++    I2CStop();
++    return data;
++}
++
++// 读多个字节
++void MPU6050_ReadBytes(uint8_t reg, uint8_t *buf, uint8_t len)
++{
++    uint8_t i;
++    I2CStart();
++    I2CSendByte(MPU6050_ADDR);
++    I2CWaitAck();
++    I2CSendByte(reg);
++    I2CWaitAck();
++    
++    I2CStart();
++    I2CSendByte(MPU6050_ADDR | 0x01);
++    I2CWaitAck();
++    
++    for(i = 0; i < len; i++)
++    {
++        buf[i] = I2CReceiveByte();
++        if(i < len - 1)
++            I2CSendAck();
++        else
++            I2CSendNotAck();
++    }
++    I2CStop();
++}
++
++// 初始化
++uint8_t MPU6050_Init_Soft(void)
++{
++    uint8_t check;
++    
++    I2CInit();  // 初始化GPIO
++    
++    check = MPU6050_ReadByte(WHO_AM_I_REG);
++    
++    if(check == 0x68)
++    {
++        MPU6050_WriteByte(PWR_MGMT_1_REG, 0x00);  // 唤醒
++        MPU6050_WriteByte(SMPLRT_DIV_REG, 0x07);  // 采样率
++        MPU6050_WriteByte(ACCEL_CONFIG_REG, 0x00); // 加速度量程 ±2g
++        MPU6050_WriteByte(GYRO_CONFIG_REG, 0x00);  // 陀螺仪量程 ±250°/s
++        return 0;  // 成功
++    }
++    return 1;  // 失败
++}
++
++// 读取所有数据
++void MPU6050_Read_All_Soft(MPU6050_t *data)
++{
++    uint8_t buf[14];
++    
++    MPU6050_ReadBytes(ACCEL_XOUT_H_REG, buf, 14);
++    
++    data->Accel_X_RAW = (int16_t)(buf[0] << 8 | buf[1]);
++    data->Accel_Y_RAW = (int16_t)(buf[2] << 8 | buf[3]);
++    data->Accel_Z_RAW = (int16_t)(buf[4] << 8 | buf[5]);
++    data->Gyro_X_RAW = (int16_t)(buf[8] << 8 | buf[9]);
++    data->Gyro_Y_RAW = (int16_t)(buf[10] << 8 | buf[11]);
++    data->Gyro_Z_RAW = (int16_t)(buf[12] << 8 | buf[13]);
++    
++    data->Ax = data->Accel_X_RAW / 16384.0;
++    data->Ay = data->Accel_Y_RAW / 16384.0;
++    data->Az = data->Accel_Z_RAW / 16384.0;
++    data->Gx = data->Gyro_X_RAW / 131.0;
++    data->Gy = data->Gyro_Y_RAW / 131.0;
++    data->Gz = data->Gyro_Z_RAW / 131.0;
++}

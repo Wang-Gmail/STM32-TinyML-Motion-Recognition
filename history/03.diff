@@ -1,0 +1,88 @@
+--- a/Inc/wave.h
++++ b/Inc/wave.h
+@@ -13,7 +13,7 @@
+ #define WAVE_GZ  5
+ 
+ // Ax区域定义 (Y:48-96, X:0-140)
+-#define WAVE_AX_X_MIN  180
++#define WAVE_AX_X_MIN  185
+ #define WAVE_AX_X_MAX  320
+ #define WAVE_AX_Y_MIN  48
+ #define WAVE_AX_Y_MAX  96
+@@ -29,7 +29,7 @@
+ #define WAVE_GX_WIDTH  (WAVE_GX_X_MAX - WAVE_GX_X_MIN)
+ 
+ // Ay区域定义 (Y:120-168, X:0-140)
+-#define WAVE_AY_X_MIN  180
++#define WAVE_AY_X_MIN  185
+ #define WAVE_AY_X_MAX  320
+ #define WAVE_AY_Y_MIN  120
+ #define WAVE_AY_Y_MAX  168
+@@ -45,7 +45,7 @@
+ #define WAVE_GY_WIDTH  (WAVE_GY_X_MAX - WAVE_GY_X_MIN)
+ 
+ // Az区域定义 (Y:192-240, X:0-140)
+-#define WAVE_AZ_X_MIN  180
++#define WAVE_AZ_X_MIN  185
+ #define WAVE_AZ_X_MAX  320
+ #define WAVE_AZ_Y_MIN  192
+ #define WAVE_AZ_Y_MAX  240
+@@ -61,7 +61,7 @@
+ #define WAVE_GZ_WIDTH  (WAVE_GZ_X_MAX - WAVE_GZ_X_MIN)
+ 
+ // 每个区域的点数
+-#define WAVE_POINTS_PER_AREA 140
++#define WAVE_POINTS_PER_AREA 175
+ 
+ void Wave_Init(void);
+ void Wave_Update(MPU6050_t *data);
+--- a/Src/wave.c
++++ b/Src/wave.c
+@@ -152,16 +152,39 @@
+     return y;
+ }
+ 
+-// 数据映射到指定区域的Y坐标
++// 数据映射到指定区域的Y坐标（方法三：扩大映射范围使波形变宽）
+ static u8 DataToYArea(float data, float min_val, float max_val, const WaveArea_t *area)
+ {
+-    if(data > max_val) data = max_val;
+-    if(data < min_val) data = min_val;
+-    
+-    float ratio = (data - min_val) / (max_val - min_val);
+-    u8 y = area->y_max - (u8)(ratio * area->height);
+-    
+-    return y;
++    // 扩大数据范围以减少波形尖锐度
++    // 对于加速度计数据（范围较小），扩大范围因子
++    if(fabs(max_val) <= 10.0f) { // 加速度计范围判断
++        // 扩大加速度计数据范围，使变化更平缓
++        float expanded_min = min_val * 1.5f; // 扩大到原来的1.5倍
++        float expanded_max = max_val * 1.5f;
++        
++        if(data > expanded_max) data = expanded_max;
++        if(data < expanded_min) data = expanded_min;
++        
++        float ratio = (data - expanded_min) / (expanded_max - expanded_min);
++        // 使用70%的区域高度，让波形在区域中更加平缓
++        u8 y = area->y_max - (u8)(ratio * (area->height * 0.7f) + area->height * 0.15f);
++        
++        return y;
++    }
++    else { // 陀螺仪数据
++        // 陀螺仪数据范围已经很大，使用相对压缩的方式
++        float compressed_min = min_val * 0.8f; // 略微缩小范围
++        float compressed_max = max_val * 0.8f;
++        
++        if(data > compressed_max) data = compressed_max;
++        if(data < compressed_min) data = compressed_min;
++        
++        float ratio = (data - compressed_min) / (compressed_max - compressed_min);
++        // 使用75%的区域高度
++        u8 y = area->y_max - (u8)(ratio * (area->height * 0.75f) + area->height * 0.125f);
++        
++        return y;
++    }
+ }
+ 
+ // 更新波形 - 原有单通道显示函数

@@ -1,0 +1,472 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -34,6 +34,7 @@
+ #include "myflash_store.h"
+ #include "key.h"
+ #include "nanoai.h"
++#include "esp8266.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+@@ -73,6 +74,10 @@
+ DisplayMode_t current_display_mode = DISPLAY_MODE_AI_INFERENCE;  // 默认为 AI 推理模式
+ DisplayMode_t wave_display_mode = DISPLAY_MODE_ALL_CHANNELS;  // 波形显示子模式（六轴/单轴）
+ 
++// LED报警控制变量
++static uint32_t led_tick = 0;
++static uint8_t led_state = 0;
++
+ /* USER CODE END PV */
+ 
+ /* Private function prototypes -----------------------------------------------*/
+@@ -162,8 +167,44 @@
+       LCD_DisplayStringLine(Line4, (uint8_t*)"NanoAI Ready");
+   }
+ 
+-  /* 启用USART1接收中断 */
++  /* 启用USART1和USART3接收中断 */
+   __HAL_UART_ENABLE_IT(&huart1, UART_IT_RXNE);
++  __HAL_UART_ENABLE_IT(&huart3, UART_IT_RXNE);
++
++  /* 初始化ESP8266并连接移动云OneNET */
++  LCD_SetTextColor(Black);
++  LCD_DisplayStringLine(Line6, (uint8_t*)"ESP8266 Init...");
++
++  if (ESP8266_Init() == 0)
++  {
++      LCD_DisplayStringLine(Line6, (uint8_t*)"WiFi Connecting...");
++
++      if (ESP8266_ConnectWiFi() == 0)
++      {
++          LCD_DisplayStringLine(Line6, (uint8_t*)"OneNET Connecting.");
++
++          if (ESP8266_ConnectOneNET() == 0)
++          {
++              LCD_SetTextColor(Black);
++              LCD_DisplayStringLine(Line6, (uint8_t*)"OneNET Connected  ");
++          }
++          else
++          {
++              LCD_SetTextColor(Red);
++              LCD_DisplayStringLine(Line6, (uint8_t*)"OneNET Fail       ");
++          }
++      }
++      else
++      {
++          LCD_SetTextColor(Red);
++          LCD_DisplayStringLine(Line6, (uint8_t*)"WiFi Fail         ");
++      }
++  }
++  else
++  {
++      LCD_SetTextColor(Red);
++      LCD_DisplayStringLine(Line6, (uint8_t*)"ESP8266 Init Fail ");
++  }
+ 
+   /* USER CODE END 2 */
+ 
+@@ -196,10 +237,27 @@
+       if (inference_done) {
+           sprintf(lcd_buffer, "Samples: 0/%d  ", DATA_INPUT_USER);
+           LCD_DisplayStringLine(Line5, (uint8_t*)lcd_buffer);
++
++          /* 推理完成，上传数据到移动云OneNET */
++          uint16_t class_id = NanoAI_GetLastClassID();
++
++          /* 判断是否为异常行为 (rotate=3, jump=4) */
++          uint8_t is_abnormal = 0;
++          if (class_id == 3 || class_id == 4) {  // rotate 或 jump
++              is_abnormal = 1;
++          }
++
++          /* 上传运动分类结果到OneNET */
++          ESP8266_PublishData(class_id, is_abnormal);
++
++          /* 显示上传状态 */
++          LCD_DisplayStringLine(Line7, (uint8_t*)"Data Uploaded    ");
++          HAL_Delay(500);
++          LCD_DisplayStringLine(Line7, (uint8_t*)"                 ");
+       } else {
+           uint16_t current_samples = NanoAI_GetSampleCount();
+           sprintf(lcd_buffer, "Samples: %d/%d  ", current_samples, DATA_INPUT_USER);
+-          LCD_DisplayStringLine(Line5, (uint8_t*)lcd_buffer);
++          LCD_DisplayStringLine(Line1, (uint8_t*)lcd_buffer);
+       }
+ 
+       /* 延迟控制采样速率 */
+@@ -383,8 +441,25 @@
+         NanoAI_ResetBuffer();
+       }
+     }
+-    
+-
++
++    /* LED报警控制 - 根据云端指令控制LED闪烁 */
++    if (ESP8266_IsAlarm())
++    {
++      /* 报警状态：LED快速闪烁 (200ms周期) */
++      uint32_t current_tick = HAL_GetTick();
++      if (current_tick - led_tick >= 200)
++      {
++        led_tick = current_tick;
++        led_state = !led_state;
++        HAL_GPIO_WritePin(GPIOB, GPIO_PIN_15, led_state ? GPIO_PIN_SET : GPIO_PIN_RESET);
++      }
++    }
++    else
++    {
++      /* 正常状态：LED熄灭 */
++      HAL_GPIO_WritePin(GPIOB, GPIO_PIN_15, GPIO_PIN_RESET);
++      led_state = 0;
++    }
+ 
+   }
+   /* USER CODE END 3 */
+--- a/Core/Src/stm32g4xx_it.c
++++ b/Core/Src/stm32g4xx_it.c
+@@ -25,6 +25,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include "myflash_store.h"
++#include "esp8266.h"
+ /* USER CODE END Includes */
+ 
+ /* Private typedef -----------------------------------------------------------*/
+@@ -61,6 +62,7 @@
+ extern DMA_HandleTypeDef hdma_usart1_tx;
+ extern UART_HandleTypeDef huart1;
+ /* USER CODE BEGIN EV */
++extern UART_HandleTypeDef huart3;
+ /* USER CODE END EV */
+ 
+ /******************************************************************************/
+@@ -252,6 +254,28 @@
+ 
+ /* USER CODE BEGIN 1 */
+ 
+-
++/**
++  * @brief This function handles USART3 global interrupt / USART3 wake-up interrupt through EXTI line 28.
++  */
++void USART3_IRQHandler(void)
++{
++  /* USER CODE BEGIN USART3_IRQn 0 */
++
++  /* USER CODE END USART3_IRQn 0 */
++  HAL_UART_IRQHandler(&huart3);
++  /* USER CODE BEGIN USART3_IRQn 1 */
++  // 检查是否接收到数据
++  if(__HAL_UART_GET_FLAG(&huart3, UART_FLAG_RXNE) != RESET)
++  {
++    uint8_t received_char = (uint8_t)(huart3.Instance->RDR & 0x00FF);
++
++    // 调用ESP8266接收字节函数
++    ESP8266_RxByte(received_char);
++
++    // 清除接收标志
++    __HAL_UART_CLEAR_FLAG(&huart3, UART_FLAG_RXNE);
++  }
++  /* USER CODE END USART3_IRQn 1 */
++}
+ 
+ /* USER CODE END 1 */
+--- /dev/null
++++ b/Src/esp8266.c
+@@ -0,0 +1,297 @@
++#include "esp8266.h"
++#include "usart.h"
++#include <string.h>
++#include <stdio.h>
++
++static uint8_t alarm_flag = 0;  // 报警标志
++static uint8_t rx_buf[256];     // 接收缓冲
++static uint16_t rx_idx = 0;     // 接收索引
++
++// 发送AT指令并等待响应
++static uint8_t ESP8266_SendCmd(char *cmd, char *ack, uint16_t timeout)
++{
++    char buf[300];
++    sprintf(buf, "%s\r\n", cmd);
++    HAL_UART_Transmit(&huart3, (uint8_t*)buf, strlen(buf), 100);
++    HAL_Delay(timeout);
++    return 0;
++}
++
++// 发送原始数据
++static void ESP8266_SendData(uint8_t *data, uint16_t len)
++{
++    HAL_UART_Transmit(&huart3, data, len, 500);
++}
++
++// 初始化
++uint8_t ESP8266_Init(void)
++{
++    ESP8266_SendCmd("AT", "OK", 500);
++    ESP8266_SendCmd("AT+RST", "ready", 2000);
++    ESP8266_SendCmd("AT+CWMODE=1", "OK", 500);
++    return 0;
++}
++
++// 连接WiFi
++uint8_t ESP8266_ConnectWiFi(void)
++{
++    char cmd[100];
++    sprintf(cmd, "AT+CWJAP=\"%s\",\"%s\"", WIFI_SSID, WIFI_PASS);
++    ESP8266_SendCmd(cmd, "OK", 8000);
++    return 0;
++}
++
++// 连接OneNET MQTT
++uint8_t ESP8266_ConnectOneNET(void)
++{
++    char cmd[50];
++    
++    // 1. 建立TCP连接
++    sprintf(cmd, "AT+CIPSTART=\"TCP\",\"%s\",%s", ONENET_SERVER, ONENET_PORT);
++    ESP8266_SendCmd(cmd, "CONNECT", 3000);
++    
++    // 2. 计算MQTT CONNECT报文长度
++    const char *client_id = DEVICE_NAME;
++    const char *username = PRODUCT_ID;
++    const char *password = DEVICE_TOKEN;
++    
++    uint16_t client_id_len = strlen(client_id);
++    uint16_t username_len = strlen(username);
++    uint16_t password_len = strlen(password);
++    
++    uint16_t remaining_len = 10 + 2 + client_id_len + 2 + username_len + 2 + password_len;
++    uint16_t total_len = 2 + remaining_len;
++    if(remaining_len >= 128) total_len++;
++    
++    // 3. 发送MQTT CONNECT报文
++    sprintf(cmd, "AT+CIPSEND=%d", total_len);
++    ESP8266_SendCmd(cmd, ">", 1000);
++    HAL_Delay(100);
++    
++    uint8_t mqtt_connect[300];
++    uint16_t idx = 0;
++    
++    // 固定报头
++    mqtt_connect[idx++] = 0x10;
++    if(remaining_len < 128)
++    {
++        mqtt_connect[idx++] = remaining_len;
++    }
++    else
++    {
++        mqtt_connect[idx++] = (remaining_len % 128) | 0x80;
++        mqtt_connect[idx++] = remaining_len / 128;
++    }
++    
++    // 协议名
++    mqtt_connect[idx++] = 0x00;
++    mqtt_connect[idx++] = 0x04;
++    mqtt_connect[idx++] = 'M';
++    mqtt_connect[idx++] = 'Q';
++    mqtt_connect[idx++] = 'T';
++    mqtt_connect[idx++] = 'T';
++    
++    // 协议级别
++    mqtt_connect[idx++] = 0x04;
++    
++    // 连接标志
++    mqtt_connect[idx++] = 0xC2;
++    
++    // Keep Alive 60秒
++    mqtt_connect[idx++] = 0x00;
++    mqtt_connect[idx++] = 0x3C;
++    
++    // Client ID
++    mqtt_connect[idx++] = (client_id_len >> 8) & 0xFF;
++    mqtt_connect[idx++] = client_id_len & 0xFF;
++    memcpy(&mqtt_connect[idx], client_id, client_id_len);
++    idx += client_id_len;
++    
++    // Username
++    mqtt_connect[idx++] = (username_len >> 8) & 0xFF;
++    mqtt_connect[idx++] = username_len & 0xFF;
++    memcpy(&mqtt_connect[idx], username, username_len);
++    idx += username_len;
++    
++    // Password
++    mqtt_connect[idx++] = (password_len >> 8) & 0xFF;
++    mqtt_connect[idx++] = password_len & 0xFF;
++    memcpy(&mqtt_connect[idx], password, password_len);
++    idx += password_len;
++    
++    ESP8266_SendData(mqtt_connect, idx);
++    HAL_Delay(1000);
++    
++    // 4. 订阅属性下发Topic，接收云端指令
++    ESP8266_Subscribe();
++    
++    return 0;
++}
++
++void ESP8266_Subscribe(void)
++{
++    char cmd[20];
++    
++    // Topic
++    char topic[80];
++    sprintf(topic, "$sys/%s/%s/thing/property/set", PRODUCT_ID, DEVICE_NAME);
++    
++    // 调试：打印Topic
++    HAL_UART_Transmit(&huart1, (uint8_t*)"SUB:", 4, 100);
++    HAL_UART_Transmit(&huart1, (uint8_t*)topic, strlen(topic), 100);
++    HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, 100);
++    
++    uint16_t topic_len = strlen(topic);
++    uint16_t remaining_len = 2 + 2 + topic_len + 1;
++    uint16_t total_len = 2 + remaining_len;
++    
++    sprintf(cmd, "AT+CIPSEND=%d", total_len);
++    ESP8266_SendCmd(cmd, ">", 500);
++    HAL_Delay(50);
++    
++    uint8_t subscribe[100];
++    uint16_t idx = 0;
++    
++    subscribe[idx++] = 0x82;
++    subscribe[idx++] = remaining_len;
++    subscribe[idx++] = 0x00;
++    subscribe[idx++] = 0x01;
++    subscribe[idx++] = (topic_len >> 8) & 0xFF;
++    subscribe[idx++] = topic_len & 0xFF;
++    memcpy(&subscribe[idx], topic, topic_len);
++    idx += topic_len;
++    subscribe[idx++] = 0x00;
++    
++    ESP8266_SendData(subscribe, idx);
++    
++    // 调试：打印发送长度
++    char dbg[30];
++    sprintf(dbg, "SUB LEN:%d\r\n", idx);
++    HAL_UART_Transmit(&huart1, (uint8_t*)dbg, strlen(dbg), 100);
++    
++    HAL_Delay(500);
++}
++
++
++// 发布数据到OneNET
++uint8_t ESP8266_PublishData(uint16_t motion_class, uint8_t is_fall)
++{
++    char json[150];
++    char cmd[20];
++    
++    // 改成 fasong（和物模型一致）
++    if(is_fall)
++    {
++        sprintf(json, "{\"id\":\"123\",\"params\":{\"action\":{\"value\":%d},\"fasong\":{\"value\":true}}}", motion_class);
++    }
++    else
++    {
++        sprintf(json, "{\"id\":\"123\",\"params\":{\"action\":{\"value\":%d},\"fasong\":{\"value\":false}}}", motion_class);
++    }
++    
++    // Topic
++    char topic[80];
++    sprintf(topic, "$sys/%s/%s/thing/property/post", PRODUCT_ID, DEVICE_NAME);
++    
++    uint16_t topic_len = strlen(topic);
++    uint16_t json_len = strlen(json);
++    uint16_t remaining_len = 2 + topic_len + json_len;
++    uint16_t total_len = 2 + remaining_len;
++    if(remaining_len >= 128) total_len++;
++    
++    sprintf(cmd, "AT+CIPSEND=%d", total_len);
++    ESP8266_SendCmd(cmd, ">", 500);
++    HAL_Delay(50);
++    
++    uint8_t publish[256];
++    uint16_t idx = 0;
++    
++    publish[idx++] = 0x30;
++    if(remaining_len < 128)
++    {
++        publish[idx++] = remaining_len;
++    }
++    else
++    {
++        publish[idx++] = (remaining_len % 128) | 0x80;
++        publish[idx++] = remaining_len / 128;
++    }
++    
++    publish[idx++] = (topic_len >> 8) & 0xFF;
++    publish[idx++] = topic_len & 0xFF;
++    memcpy(&publish[idx], topic, topic_len);
++    idx += topic_len;
++    memcpy(&publish[idx], json, json_len);
++    idx += json_len;
++    
++    ESP8266_SendData(publish, idx);
++    
++    return 0;
++}
++
++void ESP8266_RxCallback(void)
++{
++    // 调试：打印收到的内容
++    HAL_UART_Transmit(&huart1, (uint8_t*)"RX:", 3, 100);
++    HAL_UART_Transmit(&huart1, rx_buf, rx_idx, 100);
++    HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, 100);
++    
++    // 放宽匹配：只要包含 true 就报警
++    if(strstr((char*)rx_buf, "fasong") != NULL)
++    {
++        if(strstr((char*)rx_buf, "true") != NULL)
++        {
++            alarm_flag = 1;
++            HAL_UART_Transmit(&huart1, (uint8_t*)"ALARM ON\r\n", 10, 100);
++        }
++        else if(strstr((char*)rx_buf, "false") != NULL)
++        {
++            alarm_flag = 0;
++            HAL_UART_Transmit(&huart1, (uint8_t*)"ALARM OFF\r\n", 11, 100);
++        }
++    }
++    
++    rx_idx = 0;
++    memset(rx_buf, 0, sizeof(rx_buf));
++}
++
++// 处理云端数据（主循环调用）
++void ESP8266_Process(void)
++{
++    // 检查串口是否有数据
++    // 实际需要在串口中断里接收数据到rx_buf
++}
++
++// 是否报警
++uint8_t ESP8266_IsAlarm(void)
++{
++    return alarm_flag;
++}
++
++// 接收一个字节（在串口中断里调用）
++void ESP8266_RxByte(uint8_t byte)
++{
++    // 调试：每收到一个字节LED就闪一下
++    HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_1);
++    
++    if(rx_idx < sizeof(rx_buf) - 1)
++    {
++        rx_buf[rx_idx++] = byte;
++        rx_buf[rx_idx] = '\0';
++        
++        if(byte == '}')
++        {
++            // 调试：收到完整消息，打印出来
++            HAL_UART_Transmit(&huart1, (uint8_t*)"RX:", 3, 100);
++            HAL_UART_Transmit(&huart1, rx_buf, rx_idx, 100);
++            HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, 100);
++            
++            ESP8266_RxCallback();
++        }
++    }
++}
++
++void ESP8266_SetAlarm(uint8_t en)
++{
++    alarm_flag = en;
++}

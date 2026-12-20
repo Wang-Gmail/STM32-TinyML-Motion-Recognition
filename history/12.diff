@@ -1,0 +1,30 @@
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -255,7 +255,7 @@
+ 
+           /* 显示上传状态 */
+           LCD_DisplayStringLine(Line7, (uint8_t*)"Data Uploaded    ");
+-          HAL_Delay(500);
++//          HAL_Delay(500);
+           LCD_DisplayStringLine(Line7, (uint8_t*)"                 ");
+       } else {
+           uint16_t current_samples = NanoAI_GetSampleCount();
+--- a/Src/esp8266.c
++++ b/Src/esp8266.c
+@@ -187,4 +187,3 @@
+ void ESP8266_RxCallback(void) {}
+ void ESP8266_Subscribe(void) {}
+ void ESP8266_SendSetReply(void) {}
+-	
+--- a/Src/nanoai.c
++++ b/Src/nanoai.c
+@@ -16,8 +16,7 @@
+     "unknown",
+     "wave",     // 挥手
+     "static",   // 静止
+-    "rotate",   // 旋转
+-    "jump",     // 跳跃
++    "rotate",   // 旋转   
+     "clap"      // 拍手
+ };
+ 
